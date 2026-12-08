@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
 import { LoginPanel } from '../features/admin/LoginPanel'
 import { adminModules } from '../features/admin/adminModules'
+import '../styles/admin.css'
 
 // Admin layout is intentionally separate from the public shell so content tools never inherit public navigation state.
 export function AdminLayout({ children }) {

@@ -10,9 +10,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mediabunny/mp3-encoder": "1.66.5",
+    "@mgz-dev/alac": "0.1.1",
     "@waline/client": "3.16.1",
     "dompurify": "^3.4.17",
     "lucide-react": "^0.468.0",
+    "mediabunny": "1.66.5",
+    "music-metadata": "^11.16.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-modern-audio-player": "^2.4.4",

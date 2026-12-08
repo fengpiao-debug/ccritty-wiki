@@ -1,17 +1,19 @@
 // 文件作用：apps/web/src/App.jsx，负责项目公共配置或辅助逻辑。
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { PublicLayout } from './components/PublicLayout'
-import { AdminLayout } from './components/AdminLayout'
 import { HomePage } from './features/public/HomePage'
-import { NewsPage } from './features/public/NewsPage'
-import { EventsPage } from './features/public/EventsPage'
-import { GalleryPage } from './features/public/GalleryPage'
-import { MusicPage } from './features/public/MusicPage'
-import { VideoPage } from './features/public/VideoPage'
-import { GuestbookPage } from './features/public/GuestbookPage'
-import { AdminDashboard } from './features/admin/AdminDashboard'
-import { AboutPage } from './features/public/AboutPage'
 import { SiteSettingsProvider } from './features/public/useSiteSettings'
+
+const NewsPage = lazy(() => import('./features/public/NewsPage').then(({ NewsPage }) => ({ default: NewsPage })))
+const EventsPage = lazy(() => import('./features/public/EventsPage').then(({ EventsPage }) => ({ default: EventsPage })))
+const GalleryPage = lazy(() => import('./features/public/GalleryPage').then(({ GalleryPage }) => ({ default: GalleryPage })))
+const MusicPage = lazy(() => import('./features/public/MusicPage').then(({ MusicPage }) => ({ default: MusicPage })))
+const VideoPage = lazy(() => import('./features/public/VideoPage').then(({ VideoPage }) => ({ default: VideoPage })))
+const GuestbookPage = lazy(() => import('./features/public/GuestbookPage').then(({ GuestbookPage }) => ({ default: GuestbookPage })))
+const AboutPage = lazy(() => import('./features/public/AboutPage').then(({ AboutPage }) => ({ default: AboutPage })))
+const AdminLayout = lazy(() => import('./components/AdminLayout').then(({ AdminLayout }) => ({ default: AdminLayout })))
+const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard').then(({ AdminDashboard }) => ({ default: AdminDashboard })))
 
 export function App() {
   return (
@@ -26,7 +28,15 @@ export function App() {
         <Route path="/guestbook" element={<GuestbookPage />} />
         <Route path="/about" element={<AboutPage />} />
       </Route>
-      <Route path="/admin/*" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
+      <Route path="/admin/*" element={
+        <Suspense fallback={<div className="public-loading" role="status">正在加载管理控制台…</div>}>
+          <AdminLayout>
+            <Suspense fallback={<p role="status">正在加载管理页面…</p>}>
+              <AdminDashboard />
+            </Suspense>
+          </AdminLayout>
+        </Suspense>
+      } />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes></SiteSettingsProvider>
   )

@@ -1,0 +1,9 @@
+[Unit]
+Description=Optimize Artist Wiki media daily at 04:00 Asia/Shanghai
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Asia/Shanghai
+Unit=artist-wiki-media-optimize.service
+
+[Install]
+WantedBy=timers.target

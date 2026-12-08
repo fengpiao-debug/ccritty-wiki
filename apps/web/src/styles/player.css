@@ -47,10 +47,10 @@
 .modern-player .rmap-interface-grid > :has(.player-state-bridge) { display: none; }
 .modern-player .rmap-interface-grid > :has(.rmap-ctrl-btn-wrapper) { grid-area: 1 / 1 / 3 / 2 !important; }
 .modern-player .rmap-interface-grid > :has(.rmap-artwork-container) { grid-area: 1 / 2 / 3 / 3 !important; }
-.modern-player .rmap-interface-grid > :has(.rmap-track-info-container) { grid-area: 1 / 3 / 2 / 6 !important; width: 100%; }
+.modern-player .rmap-interface-grid > :has(.rmap-track-info-container) { grid-area: 1 / 3 / 2 / 4 !important; width: 100%; }
 .modern-player .rmap-interface-grid > :has(.rmap-progress-container) { grid-area: 2 / 3 / 3 / 4 !important; }
-.modern-player .rmap-interface-grid > :has(.rmap-track-time-current) { grid-area: 2 / 4 / 3 / 5 !important; }
-.modern-player .rmap-interface-grid > :has(.rmap-track-time-duration) { grid-area: 2 / 5 / 3 / 6 !important; }
+.modern-player .rmap-interface-grid > :has(.rmap-track-time-current) { grid-area: 1 / 4 / 3 / 5 !important; }
+.modern-player .rmap-interface-grid > :has(.rmap-track-time-duration) { grid-area: 1 / 5 / 3 / 6 !important; }
 .modern-player .rmap-interface-grid > :has(.rmap-repeat-btn) { grid-area: 1 / 6 / 3 / 7 !important; }
 .modern-player .rmap-interface-grid > :has(.rmap-dropdown-container) { grid-area: 1 / 7 / 3 / 8 !important; }
 .modern-player .rmap-interface-grid > :has(.player-drawer-control) { grid-area: 1 / 8 / 3 / 9 !important; }

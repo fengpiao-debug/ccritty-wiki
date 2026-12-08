@@ -54,7 +54,7 @@ export async function addComment({ serverURL, comment }) {
   }).trim()
   if (markdown.includes('blob:')) throw new Error('图片格式不完整，请删除图片标记后重新上传')
   if (markdown.length > 5000 || (!markdown && !attachments.size)) throw new Error('请填写留言（最多 5000 字），也可仅上传图片或表情')
-  // No nick, mail, login token, or user-agent is forwarded to the anonymous API.
+  // The site's own nickname field is submitted separately from Waline's identity metadata.
   const item = await session.submit(markdown, [...attachments.values()])
   session.release()
   return { errno: 0, data: {

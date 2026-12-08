@@ -80,7 +80,7 @@ it.each(timelines)('$label图片在当前页面预览，图片点击不关闭，
     await clickAndWait(trigger)
     const dialog = screen.getByRole('dialog', { name: /图片预览：预览测试/ })
     const image = within(dialog).getByRole('img')
-    expect(image.getAttribute('src')).toBe('/uploads/images/preview.png')
+    expect(image.getAttribute('src')).toBe('/uploads/original/images/preview.png')
     expect(document.body.style.overflow).toBe('hidden')
     await clickAndWait(image)
     expect(screen.getByRole('dialog')).toBe(dialog)

@@ -41,27 +41,38 @@ export function GuestbookManagementPage() {
     <div className="guestbook-tabs">{[['pending', '待审核'], ['approved', '已公开'], ['featured', '精选'], ['reported', '待处理举报'], ['rejected', '未通过 / 已撤下']].map(([value, label]) => <button key={value} disabled={busy} aria-pressed={status === value} onClick={() => { setStatus(value); setPage(1); setDeleteId(null) }}>{label}</button>)}<button onClick={() => setRevision(value => value + 1)} disabled={busy}>刷新</button></div>
     {error && <p role="alert">{error}</p>}
     {loading ? <p role="status">正在加载留言…</p> : <>
-      {!data.items.length && <p>暂无此类留言。</p>}
-      {data.items.map(item => <GuestbookCard key={item.id} item={item} admin>
-        <p className="guestbook-help">{item.likeCount || 0} 次点赞</p>
-        {item.reportCount > 0 && <div className="guestbook-report-review">
-          <p>{item.reportCount} 条待处理举报：{item.reportReasons?.map(({ reason, total }) => `${reportReasons[reason] || '其他问题'} ${total} 条`).join('；')}</p>
-          <button disabled={busy} className="subtle-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/reports`, 'PATCH', { action: 'dismiss' })}>忽略举报</button>
-          <button disabled={busy} className="subtle-button guestbook-delete" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/reports`, 'PATCH', { action: 'withdraw' })}>举报成立并撤下</button>
-        </div>}
-        {item.reviewedAt && <p className="guestbook-help">审核人：{item.reviewedBy} · {new Date(item.reviewedAt).toLocaleString('zh-CN')}</p>}
-        <div className="guestbook-actions">
-          {item.status !== 'approved' && <button disabled={busy} className="solid-button" onClick={() => review(item.id, 'approved')}>审核通过</button>}
-          {item.status !== 'rejected' && <button disabled={busy} className="subtle-button" onClick={() => review(item.id, 'rejected')}>{item.status === 'approved' ? '撤下留言' : '不予通过'}</button>}
-          {item.status === 'approved' && <button disabled={busy} className="subtle-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/featured`, 'PATCH', { featured: !item.featured })}>{item.featured ? '取消精选' : '设为精选'}</button>}
-          <button disabled={busy} className="subtle-button guestbook-delete" onClick={() => setDeleteId(item.id)}>删除留言</button>
-        </div>
-        {deleteId === item.id && <div className="guestbook-delete-confirm" role="group" aria-label="确认删除留言">
-          <p>删除后留言及附件会永久移除，本人也无法查看。确认删除？</p>
-          <button disabled={busy} className="solid-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}`, 'DELETE')}>确认删除</button>
-          <button disabled={busy} className="subtle-button" onClick={() => setDeleteId(null)}>取消</button>
-        </div>}
-      </GuestbookCard>)}
+      {data.items.length ? <div className="guestbook-admin-list">
+        {data.items.map(item => <GuestbookCard key={item.id} item={item} admin>
+          <div className="guestbook-admin-meta guestbook-help">
+            <dl className="guestbook-ip-details">
+              <div><dt>IP 地址</dt><dd>{item.ip || '未记录'}</dd></div>
+              <div><dt>IP 属地</dt><dd>{item.ipLocation || (item.ip ? '无法识别' : '未记录')}</dd></div>
+            </dl>
+            <p>{item.likeCount || 0} 次点赞</p>
+            {item.reviewedAt && <p>审核人：{item.reviewedBy} · {new Date(item.reviewedAt).toLocaleString('zh-CN')}</p>}
+          </div>
+          {item.reportCount > 0 && <div className="guestbook-report-review">
+            <p>{item.reportCount} 条待处理举报：{item.reportReasons?.map(({ reason, total }) => `${reportReasons[reason] || '其他问题'} ${total} 条`).join('；')}</p>
+            <div className="guestbook-actions">
+              <button disabled={busy} className="subtle-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/reports`, 'PATCH', { action: 'dismiss' })}>忽略举报</button>
+              <button disabled={busy} className="subtle-button guestbook-delete" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/reports`, 'PATCH', { action: 'withdraw' })}>举报成立并撤下</button>
+            </div>
+          </div>}
+          <div className="guestbook-actions">
+            {item.status !== 'approved' && <button disabled={busy} className="solid-button" onClick={() => review(item.id, 'approved')}>审核通过</button>}
+            {item.status !== 'rejected' && <button disabled={busy} className="subtle-button" onClick={() => review(item.id, 'rejected')}>{item.status === 'approved' ? '撤下留言' : '不予通过'}</button>}
+            {item.status === 'approved' && <button disabled={busy} className="subtle-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}/featured`, 'PATCH', { featured: !item.featured })}>{item.featured ? '取消精选' : '设为精选'}</button>}
+            <button disabled={busy} className="subtle-button guestbook-delete" onClick={() => setDeleteId(item.id)}>删除留言</button>
+          </div>
+          {deleteId === item.id && <div className="guestbook-delete-confirm" role="group" aria-label="确认删除留言">
+            <p>删除后留言及附件会永久移除，本人也无法查看。确认删除？</p>
+            <div className="guestbook-actions">
+              <button disabled={busy} className="solid-button" onClick={() => mutate(`/admin/guestbook/${encodeURIComponent(item.id)}`, 'DELETE')}>确认删除</button>
+              <button disabled={busy} className="subtle-button" onClick={() => setDeleteId(null)}>取消</button>
+            </div>
+          </div>}
+        </GuestbookCard>)}
+      </div> : <p>暂无此类留言。</p>}
       <GuestbookPagination page={page} total={data.total} onChange={setPage} disabled={busy} />
     </>}
   </section>

@@ -7,6 +7,7 @@ import { ContentEditorDialog } from './ContentEditorDialog'
 import { VersionHistoryPanel } from './VersionHistoryPanel'
 import { AdminDialog } from './AdminDialog'
 import { BatchSongUploadDialog } from './BatchSongUploadDialog'
+import { FileSizeBadge } from './FileSizeBadge'
 import { createId, normalizePhotoAlbum, matchesPhotoAlbum, PHOTO_CATEGORIES, photoCategoryLabel, photoAuthorLabel } from '@artist-wiki/content-types'
 import { matchesSong, matchesVideo, VIDEO_CATEGORIES } from '@artist-wiki/content-types'
 import { SearchHighlight } from '../../components/SearchHighlight'
@@ -16,11 +17,13 @@ export function ContentManagementPage({ module }) {
   const auth = useAuth()
   const canWrite = auth.can(`${module.scope}.write`)
   const [items, setItems] = useState([])
+  const [audioSizes, setAudioSizes] = useState({})
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('active')
   const [category, setCategory] = useState('all')
   const [sortOrder, setSortOrder] = useState('desc')
   const isAlbum = module.type === 'photo'
+  const isSong = module.type === 'song'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -32,11 +35,12 @@ export function ContentManagementPage({ module }) {
   const reload = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const content = await contentApi.getAdminContent()
+      const content = await contentApi.getAdminContent({ audioSizes: isSong })
       const collection = content[module.key]
       setItems(Array.isArray(collection) ? collection : collection ? [collection] : [])
+      setAudioSizes(content.audioSizes || {})
     } catch (err) { setError(err.message) } finally { setLoading(false) }
-  }, [module.key])
+  }, [module.key, isSong])
   useEffect(() => { reload() }, [reload])
   const visible = items.filter((item) => (filter === 'all' || (filter === 'deleted' ? !!item.deletedAt : !item.deletedAt)) && (isAlbum
     ? (category === 'all' || normalizePhotoAlbum(item).category === category) && matchesPhotoAlbum(item, query, { includePrivate: true })
@@ -70,17 +74,20 @@ export function ContentManagementPage({ module }) {
     <section className="cms-registry">
       <div className="cms-section-title"><h2>内容列表 <span>{items.length}</span></h2><span className={`cms-badge ${canWrite ? 'green' : 'neutral'}`}>{canWrite ? '可编辑' : '只读'}</span></div>
       <div className="cms-toolbar"><label className="cms-search"><Search size={17} /><input aria-label="搜索内容" placeholder={isAlbum || module.type === 'video' ? "搜索标题、作者、时间、地点、关键词" : module.type === 'song' ? "搜索歌名、歌手、专辑、歌词" : "搜索标题"} value={query} onChange={(e) => setQuery(e.target.value)} /></label>{(isAlbum || module.type === 'video') && <select aria-label={isAlbum ? "筛选图集分类" : "筛选视频分类"} value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">全部分类</option>{(isAlbum ? PHOTO_CATEGORIES : VIDEO_CATEGORIES).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>}<select aria-label="筛选内容状态" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="active">正常内容</option><option value="deleted">已删除</option><option value="all">全部状态</option></select><button className="cms-icon" title="刷新内容" aria-label="刷新内容" disabled={loading} onClick={reload}><RefreshCw size={17} /></button></div>
-      <div className="cms-table-scroll"><table className="cms-table"><thead><tr><th>标题</th><th>{isAlbum ? '图集信息' : '内容编号'}</th><th aria-sort={sortOrder === 'desc' ? 'descending' : 'ascending'}>
+      <div className="cms-table-scroll"><table className="cms-table"><thead><tr><th>标题</th>{isSong && <th scope="col">音频大小</th>}<th>{isAlbum ? '图集信息' : '内容编号'}</th><th aria-sort={sortOrder === 'desc' ? 'descending' : 'ascending'}>
         <button type="button" className="cms-table-sort" title={`点击切换为${sortOrder === 'desc' ? '最早' : '最新'}更新优先`} onClick={() => setSortOrder((order) => order === 'desc' ? 'asc' : 'desc')}>
           更新时间 {sortOrder === 'desc' ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}<span>{sortOrder === 'desc' ? '最新' : '最早'}</span>
         </button>
       </th><th>状态</th><th>操作</th></tr></thead><tbody>
-        {!loading && visible.map((item) => <tr key={item.id}><td><div className={isAlbum ? 'cms-album-list-title' : ''}>{isAlbum && normalizePhotoAlbum(item).url && <img src={normalizePhotoAlbum(item).url} alt="" loading="lazy" />}<div><strong><SearchHighlight query={query}>{item.title || item.artistName || '未命名'}</SearchHighlight></strong>{isAlbum ? <small><SearchHighlight query={query}>{photoCategoryLabel(normalizePhotoAlbum(item).category)}</SearchHighlight> · {normalizePhotoAlbum(item).images.length} 张</small> : item.artist && <small><SearchHighlight query={query}>{item.artist}</SearchHighlight></small>}</div></div>{module.type === 'song' && <LyricsSearchExcerpt lyrics={item.lyrics} query={query} />}</td><td className="cms-muted">{isAlbum ? <><span><SearchHighlight query={query}>{photoAuthorLabel(normalizePhotoAlbum(item))}</SearchHighlight></span><small><SearchHighlight query={query}>{[item.publishedAt?.replace('T', ' '), item.location].filter(Boolean).join(' · ') || '—'}</SearchHighlight></small></> : item.id}</td><td className="cms-muted">{formatTime(item.updatedAt)}</td><td><span className={`cms-badge ${item.deletedAt ? 'neutral' : 'green'}`}>{item.deletedAt ? '已删除' : '正常'}</span></td><td><div className="cms-row-actions">
+        {!loading && visible.map((item) => <tr key={item.id}>
+          <td><div className={isAlbum ? 'cms-album-list-title' : ''}>{isAlbum && normalizePhotoAlbum(item).url && <img src={normalizePhotoAlbum(item).url} alt="" loading="lazy" />}<div><strong><SearchHighlight query={query}>{item.title || item.artistName || '未命名'}</SearchHighlight></strong>{isAlbum ? <small><SearchHighlight query={query}>{photoCategoryLabel(normalizePhotoAlbum(item).category)}</SearchHighlight> · {normalizePhotoAlbum(item).images.length} 张</small> : item.artist && <small><SearchHighlight query={query}>{item.artist}</SearchHighlight></small>}</div></div>{isSong && <LyricsSearchExcerpt lyrics={item.lyrics} query={query} />}</td>
+          {isSong && <td><FileSizeBadge bytes={audioSizes[item.id]} url={item.audioUrl} missingLabel="无音源" /></td>}
+          <td className="cms-muted">{isAlbum ? <><span><SearchHighlight query={query}>{photoAuthorLabel(normalizePhotoAlbum(item))}</SearchHighlight></span><small><SearchHighlight query={query}>{[item.publishedAt?.replace('T', ' '), item.location].filter(Boolean).join(' · ') || '—'}</SearchHighlight></small></> : item.id}</td><td className="cms-muted">{formatTime(item.updatedAt)}</td><td><span className={`cms-badge ${item.deletedAt ? 'neutral' : 'green'}`}>{item.deletedAt ? '已删除' : '正常'}</span></td><td><div className="cms-row-actions">
           {!item.deletedAt && <button className="cms-icon" title={canWrite ? '编辑' : '查看'} aria-label={`${canWrite ? '编辑' : '查看'} ${item.title || item.artistName}`} onClick={() => setEditing(item)}>{canWrite ? <Pencil size={16} /> : <Eye size={16} />}</button>}
           {auth.can('content.rollback') && <button className="cms-icon" title="历史版本" aria-label="历史版本" onClick={() => setHistory(item)}><History size={16} /></button>}
           {canWrite && !item.deletedAt && module.type !== 'profile' && <button className="cms-icon danger" title="删除" aria-label={`删除 ${item.title}`} onClick={() => { setError(''); setDeleting(item) }}><Trash2 size={16} /></button>}
         </div></td></tr>)}
-        {(loading || !visible.length) && <tr><td colSpan={5} className="cms-table-empty">{loading ? '正在加载内容…' : '暂无匹配的内容'}</td></tr>}
+        {(loading || !visible.length) && <tr><td colSpan={isSong ? 6 : 5} className="cms-table-empty">{loading ? '正在加载内容…' : '暂无匹配的内容'}</td></tr>}
       </tbody></table></div>
       <div className="cms-pagination"><span>共 {visible.length} 条内容</span></div>
     </section>

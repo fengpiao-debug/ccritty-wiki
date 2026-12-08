@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { GuestbookPage } from './GuestbookPage'
 import { guestbookRequest } from './guestbookApi'
 
@@ -8,20 +8,22 @@ beforeEach(() => { guestbookRequest.mockReset(); localStorage.clear(); vi.stubGl
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 const pending = { id: 'one', nickname: '小影', markdown: '**喜欢** 😊', status: 'pending', createdAt: '2026-10-24T12:00:00Z', assets: [] }
 const notice = '留言已提交，审核通过后将会展示'
-async function editor() { return screen.findByLabelText('留言内容') }
+async function editor() { return screen.findByLabelText('留言内容', {}, { timeout: 3000 }) }
 async function type(text) {
-  fireEvent.input(await editor(), { target: { value: text } })
+  const input = await editor()
+  input.textContent = text
+  fireEvent.input(input)
   await act(async () => {})
 }
 
-it('uses the real Waline composer with anonymous submission, notice and owner preview', async () => {
+it('uses the real Waline composer with an optional nickname, notice and owner preview', async () => {
   const warnings = vi.spyOn(console, 'warn')
   guestbookRequest.mockImplementation(async (path, options) => options?.method === 'POST' ? { item: pending } : { items: path.startsWith('/mine') ? [pending] : [], total: path.startsWith('/mine') ? 1 : 0 })
   const { container } = render(<GuestbookPage />)
   await editor()
   expect(warnings.mock.calls.flat().join(' ')).not.toMatch(/Invalid prop|Feature flags/)
   expect(container.querySelector('[data-waline]')).toBeTruthy()
-  expect(screen.queryByLabelText('昵称')).toBeNull()
+  fireEvent.change(screen.getByRole('textbox', { name: '昵称（选填）' }), { target: { value: ' 小影 ' } })
   expect(screen.queryByRole('button', { name: '登录' })).toBeNull()
   expect(screen.queryByRole('button', { name: '回复' })).toBeNull()
   await type('**喜欢** 😊')
@@ -32,8 +34,8 @@ it('uses the real Waline composer with anonymous submission, notice and owner pr
   await screen.findByText('待审核 · 仅本人可见')
   const sent = guestbookRequest.mock.calls.find(([, options]) => options?.method === 'POST')[1].body
   expect(sent.get('markdown')).toBe('**喜欢** 😊')
-  expect(sent.has('nickname')).toBe(false)
-  expect(screen.queryByText('小影')).toBeNull()
+  expect(sent.get('nickname')).toBe('小影')
+  expect(within(screen.getByRole('region', { name: '留言列表' })).getByText('小影')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '大家的留言' }))
   await screen.findByText('还没有公开留言，来留下第一句话吧。')
   expect(screen.queryByText('待审核 · 仅本人可见')).toBeNull()
@@ -45,7 +47,7 @@ it('failed submission preserves the Waline draft for retry and shows no success 
   await type('保留这段文字')
   fireEvent.click(screen.getByRole('button', { name: '提交留言' }))
   await screen.findByRole('alert')
-  expect((await editor()).value).toBe('保留这段文字')
+  expect((await editor()).textContent).toBe('保留这段文字')
   expect(screen.queryByText(notice)).toBeNull()
   await waitFor(() => expect(screen.getByRole('button', { name: '提交留言' }).disabled).toBe(false))
 })
@@ -58,7 +60,8 @@ it('opens the native Waline image emoji panel, previews safely and submits a sho
   const emoji = await screen.findByTitle('weibo_smile')
   expect(emoji.querySelector('img').getAttribute('src')).toBe('/waline-emojis/weibo/weibo_smile.png')
   fireEvent.click(emoji)
-  await waitFor(() => expect(screen.getByLabelText('留言内容').value).toBe(':weibo_smile:'))
+  await waitFor(() => expect(screen.getByLabelText('留言内容').querySelector('img')?.getAttribute('src')).toBe('/waline-emojis/weibo/weibo_smile.png'))
+  expect(screen.getByLabelText('留言内容').textContent).not.toContain(':weibo_smile:')
   fireEvent.click(screen.getByTitle('预览'))
   await waitFor(() => expect(container.querySelector('.wl-preview .wl-emoji')).toBeTruthy())
   fireEvent.click(screen.getByRole('button', { name: '提交留言' }))
@@ -86,7 +89,8 @@ it('uses Waline’s upload control and only sends its selected image with the su
     await editor()
     const file = new File(['image'], '表情.gif', { type: 'image/gif' })
     fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } })
-    await waitFor(() => expect(screen.getByLabelText('留言内容').value).toContain('blob:http://localhost/selected-image'))
+    await waitFor(() => expect(screen.getByLabelText('留言内容').querySelector('img')?.getAttribute('src')).toBe('blob:http://localhost/selected-image'))
+    expect(screen.getByLabelText('留言内容').textContent).not.toContain('blob:')
     expect(guestbookRequest.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
     fireEvent.click(screen.getByTitle('预览'))
     await waitFor(() => expect(container.querySelector('.wl-preview img')?.getAttribute('src')).toBe('blob:http://localhost/selected-image'))
@@ -94,9 +98,11 @@ it('uses Waline’s upload control and only sends its selected image with the su
     await screen.findByText(notice)
     const body = guestbookRequest.mock.calls.find(([, options]) => options?.method === 'POST')[1].body
     expect(body.get('markdown')).toBe('')
+    expect(body.has('nickname')).toBe(false)
     expect(body.get('kinds')).toBe('["emoji"]')
     expect(body.get('files').name).toBe('表情.gif')
-    await waitFor(() => expect(screen.getByLabelText('留言内容').value).toBe(''))
+    await waitFor(() => expect(screen.getByLabelText('留言内容').textContent).toBe(''))
+    expect(screen.getByLabelText('留言内容').querySelector('img')).toBeNull()
   } finally { cleanup(); URL.createObjectURL = create; URL.revokeObjectURL = revoke }
 })
 

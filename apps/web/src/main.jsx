@@ -10,8 +10,6 @@ import './styles/theme.css'
 import './styles/layout.css'
 import './styles/ink-effects.css'
 import './styles/player.css'
-import './styles/gallery.css'
-import './styles/admin.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

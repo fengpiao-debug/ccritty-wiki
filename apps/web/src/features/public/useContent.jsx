@@ -2,9 +2,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { contentApi } from '../../lib/api'
 import { normalizeContent } from '../../utils/content'
+import { readPublicCache, writePublicCache } from './publicCache'
 
 // 所有页面和播放器共享同一次请求及结果，首次加载和失败时均不显示演示资料。
-let snapshot = { content: normalizeContent(null), loading: true, error: '', hasContent: false }
+const cachedContent = readPublicCache('content')
+let snapshot = { content: normalizeContent(cachedContent), loading: !cachedContent, error: '', hasContent: Boolean(cachedContent) }
 let loadingPromise = null
 const listeners = new Set()
 const subscribe = (listener) => { listeners.add(listener); return () => listeners.delete(listener) }
@@ -18,7 +20,12 @@ function reload() {
   if (!loadingPromise) {
     update({ loading: !snapshot.hasContent, error: '' })
     loadingPromise = Promise.resolve().then(() => contentApi.getPublic()).then((payload) => {
-      update({ content: normalizeContent(payload), loading: false, error: '', hasContent: true })
+      if (!payload?.profile || typeof payload.profile !== 'object' || Array.isArray(payload.profile)) {
+        throw new Error('公开内容格式不正确')
+      }
+      const content = normalizeContent(payload)
+      writePublicCache('content', content)
+      update({ content, loading: false, error: '', hasContent: true })
     }).catch((error) => {
       update({ loading: false, error: error.message || '内容暂时无法加载' })
     }).finally(() => { loadingPromise = null })

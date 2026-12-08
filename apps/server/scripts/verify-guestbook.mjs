@@ -16,11 +16,13 @@ const { hydrateUser } = await import('../src/middleware/permissions.js')
 let server
 try {
   await initStore(); await initGuestbook()
-  await pool.query('ALTER TABLE guestbook_messages DROP COLUMN featured')
+  await pool.query('ALTER TABLE guestbook_messages DROP COLUMN featured, DROP COLUMN display_nickname, DROP COLUMN client_ip')
+  const legacyId = crypto.randomUUID()
+  await pool.query("INSERT INTO guestbook_messages (id, owner_hash, nickname, markdown, status, created_at) VALUES (?, ?, '历史昵称', '旧留言', 'approved', ?)", [legacyId, 'a'.repeat(64), new Date().toISOString()])
   await initGuestbook()
   // 重复初始化应保留已有表并正常运行。
   await initGuestbook()
-  const app = express(); app.use(express.json())
+  const app = express(); app.set('trust proxy', 'loopback'); app.use(express.json())
   app.use('/api', createGuestbookRouter({ store: guestbookStore, authenticateUser: [authRequired, hydrateUser] }))
   app.use((err, _req, res, _next) => { console.error(err.code || err.message); res.status(500).json({ message: 'failed' }) })
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening')
@@ -29,22 +31,29 @@ try {
   const another = crypto.randomBytes(32).toString('hex')
   const token = issueToken(getState().users.find(user => user.role === 'admin'))
   const send = (route, options = {}) => fetch(base + route, options)
+  const legacy = (await (await send('/guestbook')).json()).items[0]
+  assert.equal(legacy.id, legacyId); assert.equal(legacy.nickname, null); assert.ok(!('ip' in legacy))
+  await guestbookStore.remove(legacyId)
   const body = new FormData()
   body.append('markdown', '**匿名数据库测试** 🌸'); body.append('kinds', '["image"]')
   const png = await sharp({ create: { width: 12, height: 12, channels: 4, background: '#a82d2c' } }).png().toBuffer()
   body.append('files', new Blob([png], { type: 'image/png' }), 'sample.png')
-  const submitted = await send('/guestbook', { method: 'POST', headers: { 'X-Guest-Key': key }, body })
+  body.append('nickname', ' 果冻访客 ')
+  const submitted = await send('/guestbook', { method: 'POST', headers: { 'X-Guest-Key': key, 'X-Forwarded-For': '120.24.78.68' }, body })
   assert.equal(submitted.status, 201)
   const { item } = await submitted.json()
-  assert.ok(!('nickname' in item))
+  assert.equal(item.nickname, '果冻访客'); assert.ok(!('ip' in item)); assert.ok(!('ipLocation' in item))
   const mine = await (await send('/guestbook/mine', { headers: { 'X-Guest-Key': key } })).json()
-  assert.equal(mine.items[0].markdown, '**匿名数据库测试** 🌸'); assert.ok(!('nickname' in mine.items[0]))
+  assert.equal(mine.items[0].markdown, '**匿名数据库测试** 🌸'); assert.equal(mine.items[0].nickname, item.nickname)
+  assert.ok(!('ip' in mine.items[0])); assert.ok(!('ipLocation' in mine.items[0]))
   assert.equal((await (await send('/guestbook/mine', { headers: { 'X-Guest-Key': another } })).json()).total, 0)
   assert.equal((await (await send('/guestbook')).json()).total, 0)
   const asset = `/guestbook/assets/${item.assets[0].id}`
   assert.equal((await send(asset)).status, 404)
   assert.equal((await send(asset, { headers: { 'X-Guest-Key': key } })).status, 200)
   assert.equal((await send('/admin/guestbook')).status, 401)
+  const reviewed = (await (await send('/admin/guestbook', { headers: { Authorization: `Bearer ${token}` } })).json()).items[0]
+  assert.equal(reviewed.ip, '120.24.78.68'); assert.match(reviewed.ipLocation, /广东省/)
   const review = status => send(`/admin/guestbook/${item.id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
   const like = (liked, guest = key) => send(`/guestbook/${item.id}/like`, { method: 'PUT', headers: { 'X-Guest-Key': guest, 'Content-Type': 'application/json' }, body: JSON.stringify({ liked }) })
   const report = (guest = key, reason = 'spam') => send(`/guestbook/${item.id}/report`, { method: 'POST', headers: { 'X-Guest-Key': guest, 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) })
@@ -63,8 +72,10 @@ try {
   const viewerList = await (await send('/guestbook?sort=hot', { headers: { 'X-Guest-Key': another } })).json()
   assert.equal(viewerList.items[0].liked, true)
   assert.equal((await (await send('/guestbook', { headers: { 'X-Guest-Key': key } })).json()).items[0].liked, false)
-  const newer = { id: crypto.randomUUID(), owner: crypto.createHash('sha256').update(key).digest('hex'), markdown: '更新但没有点赞的留言', createdAt: new Date(Date.now() + 1000).toISOString() }
+  const newer = { id: crypto.randomUUID(), owner: crypto.createHash('sha256').update(key).digest('hex'), nickname: '新访客', ip: '2001:4860:4860::8888', markdown: '更新但没有点赞的留言', createdAt: new Date(Date.now() + 1000).toISOString() }
   await guestbookStore.create(newer, []); await guestbookStore.review(newer.id, 'approved', 'admin')
+  const approved = (await (await send('/admin/guestbook?status=approved', { headers: { Authorization: `Bearer ${token}` } })).json()).items[0]
+  assert.equal(approved.ip, newer.ip); assert.match(approved.ipLocation, /United States/)
   assert.equal((await (await send('/guestbook?sort=hot')).json()).items[0].id, item.id)
   assert.equal((await (await send('/guestbook?sort=latest')).json()).items[0].id, newer.id)
   await guestbookStore.remove(newer.id)
@@ -90,7 +101,8 @@ try {
   assert.equal((await (await send('/guestbook?featured=1')).json()).total, 0)
   assert.equal((await feature(true)).status, 200)
   const publicData = await (await send('/guestbook')).json()
-  assert.equal(publicData.total, 1); assert.ok(!('nickname' in publicData.items[0])); assert.ok(!('reviewedBy' in publicData.items[0]))
+  assert.equal(publicData.total, 1); assert.equal(publicData.items[0].nickname, item.nickname)
+  assert.ok(!('ip' in publicData.items[0])); assert.ok(!('ipLocation' in publicData.items[0])); assert.ok(!('reviewedBy' in publicData.items[0]))
   assert.equal((await send(asset)).status, 200)
   assert.equal((await resolve('withdraw')).status, 200)
   assert.equal((await (await send('/admin/guestbook?status=reported', { headers: adminHeaders })).json()).total, 0)
@@ -103,8 +115,9 @@ try {
   // 新建连接验证提交和审核结果确实持久化。
   const c = await mysql.createConnection({ host: process.env.MYSQL_HOST || '127.0.0.1', port: Number(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER || 'root', password: process.env.MYSQL_PASSWORD || 'root', database })
   try {
-    const [rows] = await c.query('SELECT nickname, status, reviewed_by FROM guestbook_messages WHERE id = ?', [item.id])
-    assert.equal(rows[0].nickname, ''); assert.equal(rows[0].status, 'rejected'); assert.equal(rows[0].reviewed_by, 'admin')
+    const [rows] = await c.query('SELECT display_nickname, client_ip, status, reviewed_by FROM guestbook_messages WHERE id = ?', [item.id])
+    assert.equal(rows[0].display_nickname, item.nickname); assert.equal(rows[0].client_ip, '120.24.78.68')
+    assert.equal(rows[0].status, 'rejected'); assert.equal(rows[0].reviewed_by, 'admin')
   } finally { await c.end() }
   assert.equal((await send(`/admin/guestbook/${item.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status, 200)
   assert.equal((await (await send('/guestbook/mine', { headers: { 'X-Guest-Key': key } })).json()).total, 0)

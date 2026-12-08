@@ -7,7 +7,7 @@ export const UPLOAD_TYPES = {
   image: { permission: 'image.write', extensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'], maxSize: 25 * MB, label: '图片', hint: 'JPG / PNG / WEBP / GIF / AVIF · 最大 25MB' },
   cover: { permission: 'image.song.write', extensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'], maxSize: 25 * MB, label: '歌曲封面', hint: 'JPG / PNG / WEBP / GIF / AVIF · 最大 25MB' },
   videoCover: { permission: 'image.video.write', extensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'], maxSize: 25 * MB, label: '视频封面', hint: 'JPG / PNG / WEBP / GIF / AVIF · 最大 25MB' },
-  audio: { permission: 'music.write', extensions: ['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.aac'], maxSize: 25 * MB, label: '音频', hint: 'MP3 / M4A / WAV / OGG / FLAC / AAC · 最大 25MB' },
+  audio: { permission: 'music.write', extensions: ['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.aac'], maxSize: 25 * MB, label: '音频', hint: 'MP3 / M4A / WAV / OGG / FLAC / AAC · 上传最大 25MB · 待压缩音频原文件最大 60MB' },
   text: { permission: 'text.write', extensions: ['.md', '.txt'], maxSize: MB, label: '正文', hint: 'UTF-8 · MD / TXT · 最大 1MB' },
   lyrics: { permission: 'music.write', extensions: ['.lrc', '.txt'], maxSize: MB, label: '歌词', hint: 'UTF-8 · LRC / TXT · 最大 1MB' },
   video: { permission: 'video.write', extensions: ['.txt'], maxSize: MB, label: 'B站信息', hint: 'BV / AV / B站链接 / iframe · TXT 最大 1MB' },
@@ -19,7 +19,10 @@ export function validateUploadMetadata(file, category) {
   const name = String(file.name || '')
   if (!name || name.length > 128 || name !== name.trim() || /[<>:"/\\|?*\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(name)) return '文件名包含不允许的字符'
   const dot = name.lastIndexOf('.')
-  if (dot <= 0 || name.slice(0, dot).includes('.') || !rule.extensions.includes(name.slice(dot).toLowerCase())) return '文件扩展名不受支持，禁止使用双重扩展名'
+  if (dot <= 0 || !rule.extensions.includes(name.slice(dot).toLowerCase())) return '文件扩展名不受支持'
+  const basename = name.slice(0, dot)
+  if (basename.split('.').some(part => !part.trim())) return '文件名包含不允许的空白片段'
+  if (/\.(?:php\d*|phtml|phar|aspx?|jspx?|cgi|exe|dll|com|bat|cmd|msi|scr|ps1|sh|[cm]?js|html?|svg)(?:\.|$)/i.test(basename)) return '文件名包含危险的双重扩展名'
   if (!Number.isFinite(file.size) || file.size <= 0) return '文件为空'
   if (file.size > rule.maxSize) return `文件超过 ${rule.maxSize / MB}MB 限制`
   return ''

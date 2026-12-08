@@ -2,6 +2,8 @@
 import { audit, getState, persist } from '../store.js'
 import { getItem, listContent, saveItem } from './contentService.js'
 import { canReadImage, canWriteImage, permissionsForUser } from '@artist-wiki/permissions'
+import { normalizePhotoAlbum } from '@artist-wiki/content-types'
+import { readUploadFileSizes } from './uploadFileSizes.js'
 
 const imageSlots = {
   profile: { collection: 'profile', field: 'heroImage', label: '歌手简介' },
@@ -26,7 +28,7 @@ export function validateImageAssetUrl(source) {
   }
 }
 
-export function listImageAssets(actor) {
+export async function listImageAssets(actor) {
   const permissions = permissionsForUser(actor)
   if (!['profile', 'news', 'event', 'photo', 'song', 'video'].some((type) => canReadImage(permissions, type))) return null
   const content = listContent()
@@ -36,19 +38,21 @@ export function listImageAssets(actor) {
     const records = slot.collection === 'profile' ? [content.profile] : content[slot.collection]
     for (const record of records || []) {
       if (!record || record.deletedAt) continue
+      const album = type === 'photo' && Array.isArray(record.images) ? normalizePhotoAlbum(record) : null
       items.push({
         type,
         id: record.id,
         title: record.title || record.artistName || record.id,
         field: slot.field,
         label: slot.label,
-        album: type === 'photo' && Array.isArray(record.images),
+        album: Boolean(album),
         imageCount: type === 'photo' ? record.images?.length || (record.url ? 1 : 0) : undefined,
-        url: record[slot.field] || '',
+        url: (album ? album.url : record[slot.field]) || '',
       })
     }
   }
-  return { items }
+  const sizes = await readUploadFileSizes(items.map((item) => item.url), 'images')
+  return { items: items.map((item) => ({ ...item, sizeBytes: sizes.get(item.url) })) }
 }
 
 export async function updateImageAsset(type, id, source, actor) {

@@ -2,7 +2,7 @@
 import { useOutletContext } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Markdown } from './Markdown'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 
 export function AboutPage() {
   const { settings, loading, error } = useOutletContext()

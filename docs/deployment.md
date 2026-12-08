@@ -26,6 +26,8 @@ Deployed on 2026-09-30 to the server configured in the ignored `test.env` file.
 
 The API runs as the non-login `artist-wiki` system user and listens only on `127.0.0.1:3007`. Nginx serves the frontend and proxies `/api/` and `/uploads/`. Nginx replaces the forwarded client address, and the application trusts only the loopback proxy. The systemd service restarts on failure and is enabled at boot.
 
+Guestbook IP location uses the bundled IPv4 and IPv6 data in `ip2region` and requires Node.js 22.12 or later. With the bundled Nginx configuration, set `TRUST_PROXY=loopback` so moderation shows the visitor's address. The location lookup runs locally on the API server.
+
 MySQL uses the `artist_wiki` database and a dedicated `artist_wiki@localhost` user with privileges limited to that database. Application startup creates the five tables: `site_content`, `admin_users`, `content_versions`, `content_locks`, and `audit_logs`.
 
 The initial deployment imports the local public content and uploaded media, but does not copy local accounts, passwords, edit history, locks, or audit logs. It generates a fresh administrator password and JWT secret. Administrators manage accounts; create a separate editor with the required content permissions to maintain the site.

@@ -12,6 +12,7 @@ import { uploadFile } from './uploadApi'
 
 vi.mock('../../lib/api', () => ({ contentApi: { getSiteSettings: vi.fn(), getAdminSiteSettings: vi.fn(), saveSiteSettings: vi.fn() } }))
 vi.mock('./uploadApi', () => ({ uploadFile: vi.fn() }))
+vi.mock('./GuestbookWebhookSettings', () => ({ GuestbookWebhookSettings: () => null }))
 beforeEach(() => {
   vi.resetAllMocks()
   contentApi.getSiteSettings.mockResolvedValue({ settings: DEFAULT_SITE_SETTINGS })

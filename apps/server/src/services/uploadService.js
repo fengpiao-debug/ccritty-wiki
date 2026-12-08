@@ -6,6 +6,8 @@ import path from 'node:path'
 import { parseBuffer } from 'music-metadata'
 import { parseBilibili } from '@artist-wiki/content-types'
 import { validateUpload } from './uploadValidation.js'
+import { prepareImagePreview } from './imagePreview.js'
+import { optimizedDirectory, optimizedUploadName, uploadRoot } from './optimizedUploads.js'
 
 const windows1252Bytes = {
   '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87,
@@ -91,6 +93,7 @@ export async function prepareUpload(file, category) {
   if (category === 'text') return { ok: true, result: { text: validation.text, name: normalizedFile.originalname } }
   let buffer = file.buffer
   let extension = validation.extension
+  let preview
   if (category === 'siteQrCode') {
     try {
       // 二维码保留原始分辨率，不缩放裁剪，避免影响识别。
@@ -105,23 +108,44 @@ export async function prepareUpload(file, category) {
           { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer()
       extension = '.png'
     } catch { return { ok: false, message: '图片无法安全解码，可能已损坏、尺寸过大或内容伪装' } }
-  } else if (category === 'image' || category === 'cover') {
+  } else if (['image', 'cover', 'videoCover'].includes(category)) {
     try {
-      // 重编码去除原始尾部及元数据，禁止仅带合法文件头的损坏图片进入公开目录。
-      buffer = await sharp(buffer, { animated: true, limitInputPixels: 40_000_000, failOn: 'warning' })
-        .toFormat(({ '.jpg': 'jpeg', '.jpeg': 'jpeg', '.avif': 'avif' })[validation.extension] || validation.extension.slice(1)).toBuffer()
+      preview = await prepareImagePreview(buffer, { maxEdge: category === 'image' ? 2560 : 1600, validateOriginal: true })
     } catch { return { ok: false, message: '图片无法安全解码，可能已损坏、尺寸过大或内容伪装' } }
   }
   if (buffer.length > 25 * 1024 * 1024) return { ok: false, message: '处理后的资源超过 25MB 限制' }
   const metadata = category === 'audio' ? await parseAudioMetadata(normalizedFile, validation.extension) : null
-  return { ok: true, buffer, extension, metadata }
+  return { ok: true, buffer, extension, metadata, preview }
 }
 
-export async function saveUpload(prepared, category, root = path.resolve(process.cwd(), 'uploads')) {
+export async function saveUpload(prepared, category, root = uploadRoot) {
   const folder = category === 'audio' ? 'audio' : 'images'
   const directory = path.join(root, folder)
   await fs.mkdir(directory, { recursive: true })
   const fileName = `${crypto.randomUUID()}${prepared.extension}`
-  await fs.writeFile(path.join(directory, fileName), prepared.buffer, { flag: 'wx' })
-  return { url: `/uploads/${folder}/${fileName}` }
+  const original = path.join(directory, fileName)
+  const url = `/uploads/${folder}/${fileName}`
+  if (!prepared.preview) {
+    await fs.writeFile(original, prepared.buffer, { flag: 'wx' })
+    return { url }
+  }
+
+  const previews = path.join(root, optimizedDirectory, folder)
+  await fs.mkdir(previews, { recursive: true })
+  const pending = path.join(previews, `.pending-${fileName}`)
+  const preview = path.join(previews, optimizedUploadName(folder, fileName))
+  const pendingOriginal = path.join(previews, `.pending-original-${fileName}`)
+  try {
+    await fs.writeFile(pending, prepared.preview, { flag: 'wx' })
+    await fs.writeFile(pendingOriginal, prepared.buffer, { flag: 'wx' })
+    await fs.link(pending, preview)
+    try { await fs.link(pendingOriginal, original) }
+    catch (error) {
+      await fs.unlink(preview)
+      throw error
+    }
+  } finally {
+    await Promise.all([pending, pendingOriginal].map((filename) => fs.rm(filename, { force: true })))
+  }
+  return { url }
 }

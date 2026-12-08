@@ -1,5 +1,5 @@
 // 文件作用：公开 Wiki 的统一页面布局，负责主导航、内容出口和全局播放器。
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { Image, Library, CalendarDays, Newspaper, PlaySquare, UserRound, MessageSquare } from 'lucide-react'
 import { useContent } from '../features/public/useContent'
@@ -16,6 +16,14 @@ const navItems = [
   ['/videos', '视频', PlaySquare],
   ['/guestbook', '留言', MessageSquare],
 ]
+
+function PublicLoading() {
+  return <div className="public-loading" role="status" aria-busy="true">
+    <span className="loading-line" aria-hidden="true" />
+    <span className="loading-line" aria-hidden="true" />
+    <p>正在加载档案…</p>
+  </div>
+}
 
 export function PublicLayout() {
   const { pathname, hash } = useLocation()
@@ -69,14 +77,10 @@ export function PublicLayout() {
         </nav>
       </header>
       <main className="public-main">
-        {pending ? <div className="public-loading" role="status" aria-busy="true">
-          <span className="loading-line" aria-hidden="true" />
-          <span className="loading-line" aria-hidden="true" />
-          <p>正在加载档案…</p>
-        </div> : loadError ? <div className="public-loading" role="alert">
+        {pending ? <PublicLoading /> : loadError ? <div className="public-loading" role="alert">
           <p>档案暂时无法加载，请重试。</p>
           <button type="button" onClick={() => { reload(); siteSettings.reload() }}>重新加载</button>
-        </div> : <Outlet context={siteSettings} />}
+        </div> : <Suspense fallback={<PublicLoading />}><Outlet context={siteSettings} /></Suspense>}
       </main>
       {siteSettings.ready && <PublicFooter settings={siteSettings.settings} />}
     </div>

@@ -2,6 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
+export function originalImageUrl(src) {
+  try {
+    const address = new URL(src, window.location.origin)
+    if (address.origin === window.location.origin && !address.username && !address.password
+      && /^\/uploads\/images\/(?!\.)[A-Za-z0-9._-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(decodeURIComponent(address.pathname))) {
+      return address.pathname.replace('/uploads/images/', '/uploads/original/images/') + address.search
+    }
+  } catch {}
+  return src
+}
+
 export function ImagePreviewDialog({ src, alt, onClose, lockScroll = true }) {
   const dialogRef = useRef(null)
   const [failed, setFailed] = useState(false)
@@ -35,6 +46,6 @@ export function ImagePreview({ src, alt, className, label }) {
     <button type="button" className={`image-preview-trigger ${className || ''}`} aria-label={label || `查看${alt}原图`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <img src={src} alt={alt} loading="lazy" decoding="async" />
     </button>
-    {open && <ImagePreviewDialog key={src} src={src} alt={alt} onClose={() => setOpen(false)} />}
+    {open && <ImagePreviewDialog key={src} src={originalImageUrl(src)} alt={alt} onClose={() => setOpen(false)} />}
   </>
 }

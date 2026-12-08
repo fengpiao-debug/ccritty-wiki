@@ -2,9 +2,8 @@
 import express from 'express'
 import cors from 'cors'
 import multer from 'multer'
-import path from 'node:path'
 import { authRequired, hashPassword, issueToken, verifyPassword } from './auth.js'
-import { audit, cleanupAuditLogs, getAuditRetentionDays, getSiteSettings, getState, initStore, nextId, persist, saveSiteSettings } from './store.js'
+import { audit, cleanupAuditLogs, getAuditRetentionDays, getSiteSettings, getState, initStore, nextId, persist, pool, saveSiteSettings } from './store.js'
 import { hydrateUser, requireContentRead, requireContentWrite, requirePermission } from './middleware/permissions.js'
 import { can, permissionsForUser } from '@artist-wiki/permissions'
 import { validateUserInput } from './services/userValidation.js'
@@ -14,6 +13,8 @@ import { requireUploadPermission } from './middleware/uploadPermission.js'
 import { parseBilibili, validateMediaMetadata, validateTags, validateNewsKind } from '@artist-wiki/content-types'
 import { validateAssetChanges } from './services/contentAssetPermissions.js'
 import { listImageAssets, updateImageAsset } from './services/imageAssetService.js'
+import { readUploadFileSizes } from './services/uploadFileSizes.js'
+import { serveOptimizedUploads, uploadRoot } from './services/optimizedUploads.js'
 import { preparePhotoAlbum } from './services/photoAlbumService.js'
 import { BilibiliMetadataError, resolveBilibiliMetadata } from './services/bilibiliMetadataService.js'
 import { createSiteSettingsRouter } from './routes/siteSettings.js'
@@ -21,8 +22,13 @@ import { createPublicContentRouter } from './routes/publicContent.js'
 import { createGuestbookRouter } from './routes/guestbook.js'
 import { guestbookStore, initGuestbook } from './services/guestbookStore.js'
 import { createCorsOptions } from './services/corsOptions.js'
+import { createGuestbookWebhookStore } from './services/guestbookWebhookStore.js'
+import { createGuestbookWebhookWorker } from './services/guestbookWebhook.js'
+import { createGuestbookWebhookRouter } from './routes/guestbookWebhook.js'
 
 const app = express()
+const webhookStore = createGuestbookWebhookStore(pool)
+const webhookWorker = createGuestbookWebhookWorker({ store: webhookStore, webOrigin: process.env.WEB_ORIGIN })
 const port = Number(process.env.PORT || 3007)
 const host = process.env.HOST || '0.0.0.0'
 if (process.env.TRUST_PROXY === 'loopback') app.set('trust proxy', 'loopback')
@@ -43,53 +49,63 @@ app.use((request, response, next) => {
 })
 app.use(cors(createCorsOptions()))
 app.use(express.json({ limit: '5mb' }))
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')))
+app.use('/uploads', serveOptimizedUploads(uploadRoot), express.static(uploadRoot))
 
 app.get('/api/health', (_request, response) => response.json({ ok: true }))
 app.use('/api', createPublicContentRouter({ read: () => getState().content }))
 app.use('/api', createGuestbookRouter({ store: guestbookStore, authenticateUser: [authRequired, hydrateUser] }))
 
 app.post('/api/auth/login', async (request, response) => {
-  const ip = request.ip || request.socket.remoteAddress || 'unknown'
-  const now = Date.now()
-  const attempt = loginAttempts.get(ip) || { count: 0, startedAt: now }
-  if (now - attempt.startedAt > 15 * 60 * 1000) {
-    attempt.count = 0
-    attempt.startedAt = now
-  }
-  attempt.count += 1
-  loginAttempts.set(ip, attempt)
-  if (attempt.count > 8) return response.status(429).json({ message: '登录尝试过于频繁，请稍后再试' })
+  try {
+    const ip = request.ip || request.socket.remoteAddress || 'unknown'
+    const now = Date.now()
+    const attempt = loginAttempts.get(ip) || { count: 0, startedAt: now }
+    if (now - attempt.startedAt > 15 * 60 * 1000) {
+      attempt.count = 0
+      attempt.startedAt = now
+    }
+    attempt.count += 1
+    loginAttempts.set(ip, attempt)
+    if (attempt.count > 8) return response.status(429).json({ message: '登录尝试过于频繁，请稍后再试' })
 
-  const username = String(request.body?.username || '').trim()
-  const password = String(request.body?.password || '')
-  if (!/^[\w-]{3,80}$/u.test(username) || password.length < 8 || password.length > 200) {
-    response.status(400).json({ message: '账号或密码格式不正确' })
-    return
+    const username = String(request.body?.username || '').trim()
+    const password = String(request.body?.password || '')
+    if (!/^[\w-]{3,80}$/u.test(username) || password.length < 8 || password.length > 200) {
+      response.status(400).json({ message: '账号或密码格式不正确' })
+      return
+    }
+    const user = getState().users.find((item) => item.username === username)
+    if (!user || !verifyPassword(password, user.passwordHash, user.passwordSalt)) return response.status(401).json({ message: '账号或密码错误' })
+    loginAttempts.delete(ip)
+    const { password: legacyPassword, passwordHash, passwordSalt, ...safeUser } = user
+    await audit({ actor: user.username, action: 'auth.login', target: 'user', targetId: user.id })
+    response.json({ token: issueToken(user), user: { ...safeUser, permissions: permissionsForUser(user) } })
+  } catch (error) {
+    console.error('[artist-wiki] login error:', error)
+    response.status(500).json({ message: '服务异常' })
   }
-  const user = getState().users.find((item) => item.username === username)
-  if (!user || !verifyPassword(password, user.passwordHash, user.passwordSalt)) return response.status(401).json({ message: '账号或密码错误' })
-  loginAttempts.delete(ip)
-  const { password: legacyPassword, passwordHash, passwordSalt, ...safeUser } = user
-  await audit({ actor: user.username, action: 'auth.login', target: 'user', targetId: user.id })
-  response.json({ token: issueToken(user), user: { ...safeUser, permissions: permissionsForUser(user) } })
 })
-
 app.get('/api/auth/me', authRequired, hydrateUser, (request, response) => {
   const { password, passwordHash, passwordSalt, ...user } = request.actor
   response.json({ user })
 })
 
 app.use('/api/admin', authRequired, hydrateUser)
+app.use('/api', createGuestbookWebhookRouter({ store: webhookStore, audit, webOrigin: process.env.WEB_ORIGIN }))
 app.use('/api', createSiteSettingsRouter({ read: getSiteSettings, save: saveSiteSettings, audit }))
-app.get('/api/admin/content', (request, response) => {
+app.get('/api/admin/content', async (request, response) => {
   const scopes = { profile: 'text', news: 'text', events: 'text', photos: 'image', songs: 'music', videos: 'video' }
   const allowed = Object.entries(listContent()).filter(([key]) => can(request.actor.permissions, `${scopes[key]}.read`))
   if (!allowed.length) return response.status(403).json({ message: '当前账号没有内容查看权限' })
-  response.json(Object.fromEntries(allowed))
+  const content = Object.fromEntries(allowed)
+  if (request.query.include === 'audioSizes' && Array.isArray(content.songs)) {
+    const sizes = await readUploadFileSizes(content.songs.map((song) => song.audioUrl), 'audio')
+    content.audioSizes = Object.fromEntries(content.songs.map((song) => [song.id, sizes.get(song.audioUrl)]))
+  }
+  response.json(content)
 })
-app.get('/api/admin/image-assets', (request, response) => {
-  const result = listImageAssets(request.actor)
+app.get('/api/admin/image-assets', async (request, response) => {
+  const result = await listImageAssets(request.actor)
   if (!result) return response.status(403).json({ message: '当前账号没有图片查看权限' })
   response.json(result)
 })
@@ -320,4 +336,10 @@ const auditCleanupTimer = setInterval(() => {
   cleanupAuditLogs().catch((error) => console.error('[artist-wiki] audit cleanup failed', error))
 }, 24 * 60 * 60 * 1000)
 auditCleanupTimer.unref()
+const webhookTimer = setInterval(webhookWorker, 2000)
+webhookTimer.unref()
+const webhookCleanupTimer = setInterval(() => {
+  webhookStore.cleanup().catch(() => console.error('[artist-wiki] webhook queue cleanup failed'))
+}, 24 * 60 * 60 * 1000)
+webhookCleanupTimer.unref()
 app.listen(port, host, () => console.log(`[artist-wiki] server listening on http://${host}:${port}; audit retention ${getAuditRetentionDays()} days`))

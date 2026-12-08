@@ -1,7 +1,8 @@
 // 文件作用：复用单文件拖拽/选择上传控件，负责格式预检、进度、取消和错误显示，成功后把结果交回表单。
 import { useEffect, useId, useRef, useState } from 'react'
 import { CheckCircle2, FileUp, UploadCloud, X } from 'lucide-react'
-import { UPLOAD_TYPES, validateUploadMetadata } from '@artist-wiki/content-types'
+import { UPLOAD_TYPES } from '@artist-wiki/content-types'
+import { validateUploadSelection } from './prepareUploadFile'
 import { uploadFile } from './uploadApi'
 
 export function UploadDropzone({ category, label, disabled = false, onUploaded, onBusyChange, onTextDrop }) {
@@ -25,16 +26,18 @@ export function UploadDropzone({ category, label, disabled = false, onUploaded, 
     if (disabled || running.current || resolvingText.current) return
     if (files.length !== 1) { setState({ phase: 'error', error: '每次只能上传一个文件', progress: 0, name: '' }); return }
     const file = files[0]
-    const error = validateUploadMetadata(file, category)
+    const error = validateUploadSelection(file, category)
     if (error) { setState({ phase: 'error', error, name: file.name, progress: 0 }); return }
     running.current = true
     controller.current = new AbortController()
     callbacks.current.onBusyChange?.(true)
     setState({ phase: 'uploading', error: '', name: file.name, progress: 0 })
     try {
-      const result = await uploadFile(file, category, { signal: controller.current.signal, onProgress: (progress) => {
-        if (mounted.current) setState((current) => ({ ...current, progress }))
-      } })
+      const result = await uploadFile(file, category, {
+        signal: controller.current.signal,
+        onPreparing: (preparing) => { if (mounted.current) setState((current) => ({ ...current, preparing })) },
+        onProgress: (progress) => { if (mounted.current) setState((current) => ({ ...current, progress })) },
+      })
       if (!mounted.current) return
       if (category === 'video') setState({ phase: 'resolving', error: '', name: result?.bvid || file.name, progress: 0 })
       await callbacks.current.onUploaded?.(result)
@@ -80,7 +83,7 @@ export function UploadDropzone({ category, label, disabled = false, onUploaded, 
       <div><strong>{label}</strong><small>{rule.hint}</small>{state.name && <span className="cms-upload-filename" title={state.name}>{state.name}</span>}</div>
       <button className="cms-button" type="button" disabled={disabled || busy} onClick={() => inputRef.current?.click()}><FileUp size={16} />{state.phase === 'error' ? '重新选择' : '选择文件'}</button>
     </div>
-    {uploading && <div className="cms-upload-progress"><progress value={state.progress} max="100" aria-label={`${label}进度`} /><span role="status">{state.progress === 100 ? '服务器校验中…' : `${state.progress}%`}</span><button type="button" className="cms-icon" aria-label={`取消${label}`} title="取消上传" onClick={() => controller.current?.abort()}><X size={16} /></button></div>}
+    {uploading && <div className="cms-upload-progress"><progress value={state.preparing ? undefined : state.progress} max="100" aria-label={`${label}进度`} /><span role="status">{state.preparing ? '正在压缩…' : state.progress === 100 ? '服务器校验中…' : `${state.progress}%`}</span><button type="button" className="cms-icon" aria-label={`取消${label}`} title="取消上传" onClick={() => controller.current?.abort()}><X size={16} /></button></div>}
     {state.phase === 'resolving' && <p className="cms-upload-success" role="status">正在请求 B 站视频信息…</p>}
     {state.error && <p className="cms-upload-error" role="alert">{state.error}</p>}
     {state.phase === 'success' && <p className="cms-upload-success" role="status">已导入表单，尚未保存内容</p>}

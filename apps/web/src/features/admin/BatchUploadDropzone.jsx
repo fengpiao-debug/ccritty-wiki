@@ -1,7 +1,8 @@
 // 图片和音频共用的上传队列：逐文件校验、进度、取消和重试，成功项只回填一次。
 import { useEffect, useRef, useState } from 'react'
 import { FileUp, UploadCloud } from 'lucide-react'
-import { createId, UPLOAD_TYPES, validateUploadMetadata } from '@artist-wiki/content-types'
+import { createId, UPLOAD_TYPES } from '@artist-wiki/content-types'
+import { validateUploadSelection } from './prepareUploadFile'
 import { uploadFile } from './uploadApi'
 
 export function BatchUploadDropzone({ category, label, inputLabel = label, buttonLabel = '选择文件', fileLabel, accept, hint, maxFiles = 100, limitMessage, disabled = false, onUploaded, onBusyChange, getCategory, prepareBatch, validateFile, onQueueChange }) {
@@ -39,18 +40,19 @@ export function BatchUploadDropzone({ category, label, inputLabel = label, butto
     controller.current = abortController
     setBusy(true); setMessage(''); setCancelled(false)
     const ids = new Set(selected.map((entry) => entry.id))
-    publish(queue.current.map((entry) => ids.has(entry.id) ? { ...entry, phase: 'queued', error: '', progress: 0 } : entry))
+    publish(queue.current.map((entry) => ids.has(entry.id) ? { ...entry, phase: 'queued', error: '', progress: 0, preparing: false } : entry))
     callbacks.current.onBusyChange?.(true)
     try {
       for (const entry of selected) {
         if (abortController.signal.aborted || !mounted.current) break
         try {
           const uploadCategory = entry.category || category
-          const invalid = validateUploadMetadata(entry.file, uploadCategory) || callbacks.current.validateFile?.(entry, queue.current)
+          const invalid = validateUploadSelection(entry.file, uploadCategory) || callbacks.current.validateFile?.(entry, queue.current)
           if (invalid) throw new Error(invalid)
           update(entry.id, { phase: 'uploading' })
           const result = entry.result || await uploadFile(entry.file, uploadCategory, {
             signal: abortController.signal,
+            onPreparing: (preparing) => { if (mounted.current) update(entry.id, { preparing }) },
             onProgress: (progress) => { if (mounted.current) update(entry.id, { progress }) },
           })
           if (!mounted.current) break
@@ -98,8 +100,8 @@ export function BatchUploadDropzone({ category, label, inputLabel = label, butto
     {!!entries.length && <>
       <p role="status" className="cms-album-progress">{busy ? `正在处理 ${current ? entries.indexOf(current) + 1 : successful + failed.length + 1} / ${entries.length}${current ? ` · ${current.name}` : ''}` : `${cancelled ? '已取消后续上传；' : ''}已导入 ${successful} 个文件${remaining.length ? `，${remaining.length} 个未完成` : ''}。`}</p>
       <ul className="cms-batch-queue" aria-label="文件上传状态">{entries.map((entry) => <li key={entry.id}>
-        <span className="cms-batch-filename" title={entry.name}>{entry.name}</span><span className={entry.phase === 'success' ? 'cms-upload-success' : ''}>{entry.phase === 'uploading' ? (entry.progress === 100 ? '服务器校验中…' : `${entry.progress}%`) : status[entry.phase]}</span>
-        {entry.phase === 'uploading' && <progress value={entry.progress} max={100} aria-label={`${entry.name}上传进度`} />}
+        <span className="cms-batch-filename" title={entry.name}>{entry.name}</span><span className={entry.phase === 'success' ? 'cms-upload-success' : ''}>{entry.phase === 'uploading' ? (entry.preparing ? '正在压缩…' : entry.progress === 100 ? '服务器校验中…' : `${entry.progress}%`) : status[entry.phase]}</span>
+        {entry.phase === 'uploading' && <progress value={entry.preparing ? undefined : entry.progress} max={100} aria-label={`${entry.name}上传进度`} />}
         {!busy && ['error', 'cancelled'].includes(entry.phase) && <button type="button" className="cms-link-button" disabled={disabled} onClick={() => publish(queue.current.filter((item) => item.id !== entry.id))} aria-label={`移除未完成文件 ${entry.name}`}>移除</button>}
       </li>)}</ul>
     </>}

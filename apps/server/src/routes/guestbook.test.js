@@ -19,9 +19,9 @@ async function setup(t) {
       req.actor = { role: req.get('X-Test-Role'), username: 'reviewer' }; next()
     }],
     store: {
-      async list({ owner, status = 'approved', page = 1, featuredOnly = false }) {
+      async list({ owner, status = 'approved', page = 1, featuredOnly = false, admin }) {
         const selected = messages.filter(item => (owner ? item.owner === owner : item.status === status) && (!featuredOnly || (item.featured && item.status === 'approved')))
-        return { items: selected.slice((page - 1) * 10, page * 10).map(({ owner, ...item }) => item), total: selected.length, page }
+        return { items: selected.slice((page - 1) * 10, page * 10).map(({ owner, ip, ...item }) => admin ? { ...item, ip } : item), total: selected.length, page }
       },
       async create(message, uploads) {
         messages.unshift({ ...message, assets: uploads.map(({ id, kind }) => ({ id, kind })) })
@@ -68,8 +68,8 @@ async function setup(t) {
   }))
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening')
   t.after(() => new Promise(resolve => server.close(resolve)))
-  const request = (path, { key, role, body, method = 'GET' } = {}) => fetch(`http://127.0.0.1:${server.address().port}/api${path}`, {
-    method, headers: { ...(key ? { 'X-Guest-Key': key } : {}), ...(role ? { 'X-Test-Role': role } : {}), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+  const request = (path, { key, role, body, method = 'GET', headers } = {}) => fetch(`http://127.0.0.1:${server.address().port}/api${path}`, {
+    method, headers: { ...(key ? { 'X-Guest-Key': key } : {}), ...(role ? { 'X-Test-Role': role } : {}), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...headers },
     ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
   })
   return { request, messages }
@@ -84,7 +84,9 @@ test('pending messages and attachments stay private until approval; withdrawal r
   const submitted = await request('/guestbook', { key: owner, body, method: 'POST' })
   assert.equal(submitted.status, 201)
   const { item } = await submitted.json()
-  assert.equal(item.status, 'pending'); assert.equal(item.owner, undefined); assert.equal(item.nickname, undefined)
+  assert.equal(item.status, 'pending'); assert.equal(item.owner, undefined)
+  assert.equal(item.nickname, `果冻${Date.parse(item.createdAt)}`)
+  assert.ok(!('ip' in item)); assert.ok(!('ipLocation' in item))
   const assetPath = `/guestbook/assets/${item.assets[0].id}`
   assert.equal((await request('/guestbook')).headers.get('cache-control'), 'no-store')
   assert.equal((await (await request('/guestbook')).json()).items.length, 0)
@@ -99,7 +101,11 @@ test('pending messages and attachments stay private until approval; withdrawal r
   assert.equal((await request(`/admin${assetPath}`)).status, 401)
   assert.equal((await request(`/admin${assetPath}`, { role: 'admin' })).status, 200)
   assert.equal((await request(`/admin${assetPath}`, { role: 'editor' })).status, 200)
-  assert.equal((await request('/admin/guestbook', { role: 'editor' })).status, 200)
+  const moderation = await request('/admin/guestbook', { role: 'editor' })
+  assert.equal(moderation.status, 200)
+  const { items: [reviewItem] } = await moderation.json()
+  assert.equal(reviewItem.ip, '127.0.0.1')
+  assert.equal(reviewItem.ipLocation, null)
   assert.equal((await request(`/admin/guestbook/${item.id}`, { role: 'editor', method: 'PATCH', body: { status: 'approved' } })).status, 200)
   assert.equal((await (await request('/guestbook')).json()).items[0].id, item.id)
   assert.equal((await request(assetPath)).status, 200)
@@ -109,23 +115,63 @@ test('pending messages and attachments stay private until approval; withdrawal r
   assert.equal((await request(assetPath, { key: owner })).status, 200)
 })
 
+test('guestbook accepts a hashed image filename and stores a re-encoded private attachment', async t => {
+  const { request } = await setup(t)
+  const png = await sharp({ create: { width: 2, height: 2, channels: 4, background: '#ff0000' } }).png().toBuffer()
+  const body = new FormData()
+  body.append('markdown', '图片上传测试')
+  body.append('kinds', '["image"]')
+  body.append('files', new Blob([png], { type: 'image/png' }), 'doubaom-invite-avatar.4c87ed4b.png')
+  const response = await request('/guestbook', { key: owner, body, method: 'POST' })
+  assert.equal(response.status, 201)
+  const { item } = await response.json()
+  assert.equal(item.status, 'pending')
+  assert.equal(item.assets.length, 1)
+  const assetPath = `/guestbook/assets/${item.assets[0].id}`
+  assert.equal((await request(assetPath)).status, 404)
+  const asset = await request(assetPath, { key: owner })
+  assert.equal(asset.status, 200)
+  assert.equal(asset.headers.get('content-type'), 'image/webp')
+  assert.equal((await sharp(Buffer.from(await asset.arrayBuffer())).metadata()).format, 'webp')
+})
+
 test('server controls status and owner and rejects invalid submissions and disguised uploads', async t => {
   const { request, messages } = await setup(t)
-  const body = { nickname: '访客', markdown: '留言', status: 'approved', featured: true, owner: stranger }
+  const body = { nickname: ' 访客 ', markdown: '留言', status: 'approved', featured: true, owner: stranger, ip: '8.8.8.8', ipLocation: '伪造属地' }
   assert.equal((await request('/guestbook', { body, method: 'POST' })).status, 400)
-  assert.equal((await request('/guestbook', { key: owner, body, method: 'POST' })).status, 201)
-  assert.equal(messages[0].status, 'pending'); assert.notEqual(messages[0].owner, stranger); assert.equal(messages[0].nickname, undefined)
+  assert.equal((await request('/guestbook', { key: owner, body, method: 'POST', headers: { 'X-Forwarded-For': '8.8.8.8' } })).status, 201)
+  assert.equal(messages[0].status, 'pending'); assert.notEqual(messages[0].owner, stranger); assert.equal(messages[0].nickname, '访客')
+  assert.equal(messages[0].ip, '127.0.0.1'); assert.equal(messages[0].ipLocation, undefined)
   assert.equal(messages[0].featured, false)
   for (const invalid of [{ ...body, markdown: '' }, { ...body, markdown: 'x'.repeat(5001) }, { ...body, kinds: '{}' }]) {
     assert.equal((await request('/guestbook', { key: owner, body: invalid, method: 'POST' })).status, 400)
   }
+  for (const nickname of [[], '字'.repeat(41), '多行\n昵称']) {
+    assert.equal((await request('/guestbook', { key: owner, body: { ...body, nickname }, method: 'POST' })).status, 400)
+  }
+  const blankNickname = await request('/guestbook', { key: owner, body: { ...body, nickname: '　 ' }, method: 'POST' })
+  assert.equal(blankNickname.status, 201)
+  const { item } = await blankNickname.json()
+  assert.equal(item.nickname, `果冻${Date.parse(item.createdAt)}`)
   const file = new FormData()
   file.append('nickname', '访客'); file.append('markdown', '测试'); file.append('kinds', '["image"]')
   file.append('files', new Blob(['<script>alert(1)</script>'], { type: 'image/png' }), 'fake.png')
   assert.equal((await request('/guestbook', { key: owner, body: file, method: 'POST' })).status, 400)
   assert.equal((await request('/admin/guestbook/missing', { role: 'admin', body: { status: 'approved' }, method: 'PATCH' })).status, 404)
   assert.equal((await request('/admin/guestbook/missing', { role: 'admin', body: { status: 'pending' }, method: 'PATCH' })).status, 400)
-  assert.equal(messages.length, 1)
+  assert.equal(messages.length, 2)
+})
+
+test('a nickname submission still accepts all four attachments', async t => {
+  const { request } = await setup(t)
+  const png = await sharp({ create: { width: 2, height: 2, channels: 4, background: '#ff0000' } }).png().toBuffer()
+  const body = new FormData()
+  body.append('nickname', '果冻访客'); body.append('markdown', ''); body.append('kinds', '["image","image","image","image"]')
+  for (let index = 0; index < 4; index++) body.append('files', new Blob([png], { type: 'image/png' }), `photo-${index}.png`)
+  const response = await request('/guestbook', { key: owner, body, method: 'POST' })
+  assert.equal(response.status, 201)
+  const { item } = await response.json()
+  assert.equal(item.nickname, '果冻访客'); assert.equal(item.assets.length, 4)
 })
 
 test('submission rate limiting applies across visitor keys', async t => {

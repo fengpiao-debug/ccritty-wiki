@@ -4,6 +4,7 @@ import { RefreshCw, Save } from 'lucide-react'
 import { contentApi } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 import { UploadDropzone } from './UploadDropzone'
+import { FileSizeBadge } from './FileSizeBadge'
 import { Link } from 'react-router-dom'
 
 const contentTypeLabels = { profile: '歌手简介', news: '动态', event: '活动', photo: '照片', song: '歌曲', video: '视频' }
@@ -39,6 +40,7 @@ function ImageAssetRow({ asset, editable, onSaved, onError }) {
           onUploaded={(result) => save(result.url)} />
       </div> : asset.url ? <a href={asset.url} target="_blank" rel="noreferrer">查看图片</a> : <span className="cms-muted">未设置</span>}
     </td>
+    <td><FileSizeBadge bytes={asset.sizeBytes} url={asset.url} cover={asset.album} /></td>
     <td>{asset.url ? <img className="cms-image-asset-preview" src={asset.url} alt={`${asset.title}预览`} loading="lazy" /> : <span className="cms-muted">暂无图片</span>}</td>
   </tr>
 }
@@ -70,12 +72,12 @@ export function ImageAssetManagementPage() {
     <section className="cms-registry">
       <div className="cms-section-title"><h2>图片位置 <span>{items.length}</span></h2><span className="cms-badge green">按图片类型授权</span></div>
       <div className="cms-table-scroll"><table className="cms-table cms-image-asset-table">
-        <thead><tr><th>内容</th><th>图片资源</th><th>预览</th></tr></thead>
+        <thead><tr><th>内容</th><th>图片资源</th><th scope="col">文件大小</th><th>预览</th></tr></thead>
         <tbody>
-          {loading && <tr><td colSpan={3} className="cms-table-empty">正在加载图片位置…</td></tr>}
+          {loading && <tr><td colSpan={4} className="cms-table-empty">正在加载图片位置…</td></tr>}
           {!loading && items.map((asset) => <ImageAssetRow key={`${asset.type}:${asset.id}`} asset={asset} editable={auth.can(asset.type === 'song' ? 'image.song.write' : asset.type === 'video' ? 'image.video.write' : 'image.write')}
             onSaved={() => { setNotice('图片已保存，历史版本已生成'); setError(''); reload() }} onError={(message) => { setError(message); setNotice('') }} />)}
-          {!loading && !items.length && <tr><td colSpan={3} className="cms-table-empty">暂无可维护的图片位置</td></tr>}
+          {!loading && !items.length && <tr><td colSpan={4} className="cms-table-empty">暂无可维护的图片位置</td></tr>}
         </tbody>
       </table></div>
     </section>

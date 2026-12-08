@@ -7,6 +7,7 @@ import { contentApi } from '../../lib/api'
 import { useSiteSettings } from '../public/useSiteSettings'
 import { SiteImageField } from './SiteImageField'
 import { Markdown } from '../public/Markdown'
+import { GuestbookWebhookSettings } from './GuestbookWebhookSettings'
 
 export function SiteSettingsPage() {
   const { updateSettings } = useSiteSettings()
@@ -120,5 +121,6 @@ export function SiteSettingsPage() {
         </div>
       </fieldset>
     </form>
+    <GuestbookWebhookSettings />
   </>
 }

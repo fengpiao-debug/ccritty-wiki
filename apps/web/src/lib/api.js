@@ -31,14 +31,14 @@ async function resolveVideo(source) {
 }
 
 export const contentApi = {
-  getPublic: () => apiRequest('/content?view=summary'),
+  getPublic: () => apiRequest('/content?view=summary', { cache: 'no-cache' }),
   getTimeline: (type, params, signal) => apiRequest(`/timeline/${type}?${new URLSearchParams(params)}`, { signal }),
   getSiteSettings: () => apiRequest('/site-settings'),
   getAdminSiteSettings: () => apiRequest('/admin/site-settings'),
   saveSiteSettings: (body) => apiRequest('/admin/site-settings', { method: 'PUT', body: JSON.stringify(body) }),
   login: (body) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   me: () => apiRequest('/auth/me'),
-  getAdminContent: () => apiRequest('/admin/content'),
+  getAdminContent: ({ audioSizes = false } = {}) => apiRequest(audioSizes ? '/admin/content?include=audioSizes' : '/admin/content'),
   saveContent: (type, id, body) =>
     apiRequest(`/admin/content/${type}/${encodeURIComponent(id)}`, {
       method: 'PUT',

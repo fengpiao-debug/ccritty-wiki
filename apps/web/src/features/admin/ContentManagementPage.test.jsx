@@ -22,6 +22,23 @@ const records = [
   { id: 'tie', title: '同时更新', updatedAt: '2026-10-04T10:00:00+08:00' },
 ]
 
+it('shows actual audio size and distinguishes unknown sizes from missing audio', async () => {
+  contentApi.getAdminContent.mockResolvedValue({
+    songs: [
+      { id: 'local', title: '已上传歌曲', audioUrl: '/uploads/audio/local.flac' },
+      { id: 'external', title: '外链歌曲', audioUrl: 'https://example.com/external.mp3' },
+      { id: 'missing', title: '没有音频' },
+    ],
+    audioSizes: { local: 12 * 1024 * 1024, external: null },
+  })
+  render(<ContentManagementPage module={adminModules.find((module) => module.type === 'song')} />)
+  expect(await screen.findByText('12 MB')).toBeTruthy()
+  expect(screen.getByText('大小未知')).toBeTruthy()
+  expect(screen.getByText('无音源')).toBeTruthy()
+  expect(screen.getByRole('columnheader', { name: '音频大小' })).toBeTruthy()
+  expect(contentApi.getAdminContent).toHaveBeenCalledWith({ audioSizes: true })
+})
+
 it.each(adminModules.filter((module) => module.type !== 'profile'))('$label 默认按真实更新时间降序，切换升序后无时间记录仍置底', async (module) => {
   contentApi.getAdminContent.mockResolvedValue({ [module.key]: records })
   render(<ContentManagementPage module={module} />)

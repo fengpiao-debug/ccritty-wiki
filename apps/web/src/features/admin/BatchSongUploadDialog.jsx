@@ -95,7 +95,7 @@ export function BatchSongUploadDialog({ onClose, onSaved }) {
       {!canUploadCover && <p className="cms-batch-help">当前账号可上传音频和歌词；一起上传封面需要“歌曲封面编辑”权限。</p>}
       <BatchUploadDropzone category="audio" label="批量上传歌曲文件" buttonLabel="选择歌曲文件" fileLabel={canUploadCover ? '音频、封面和歌词' : '音频和歌词'} disabled={saving} maxFiles={MAX_SONGS * 3}
         accept={acceptedCategories.flatMap((category) => UPLOAD_TYPES[category].extensions).join(',')}
-        hint="音频 MP3 / M4A / WAV / OGG / FLAC / AAC；图片 JPG / PNG / WEBP / GIF / AVIF · 单个最大 25MB；歌词 UTF-8 LRC / TXT · 最大 1MB，需包含时间标签"
+        hint={`${UPLOAD_TYPES.audio.hint}；封面 JPG / PNG / WEBP / GIF / AVIF，最大 25MB；歌词 UTF-8 LRC / TXT，最大 1MB，需包含时间标签`}
         getCategory={songFileCategory} prepareBatch={orderSongFiles}
         validateFile={(entry, entries) => validateSongFile(entry, entries, songsRef.current, canUploadCover, MAX_SONGS)}
         onQueueChange={(entries) => { queueRef.current = entries; setQueue(entries) }} onUploaded={imported} onBusyChange={setUploading} />

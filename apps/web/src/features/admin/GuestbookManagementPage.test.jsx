@@ -7,13 +7,16 @@ vi.mock('../../lib/api', () => ({ apiRequest: vi.fn() }))
 beforeEach(() => { apiRequest.mockReset() })
 afterEach(cleanup)
 it('approves a pending message then lets the administrator withdraw the public message', async () => {
-  const item = { id: 'review-me', nickname: '小影', markdown: '你好', createdAt: '2026-10-24T10:00:00Z', status: 'pending', assets: [] }
+  const item = { id: 'review-me', nickname: '小影', ip: '120.24.78.68', ipLocation: '中国 / 广东省 / 深圳市', markdown: '你好', createdAt: '2026-10-24T10:00:00Z', status: 'pending', assets: [] }
   apiRequest.mockImplementation(async (path, options) => {
     if (options?.method === 'PATCH') { item.status = JSON.parse(options.body).status; return { ok: true } }
     const matching = path.includes(`status=${item.status}`)
     return { items: matching ? [{ ...item }] : [], total: matching ? 1 : 0 }
   })
   render(<GuestbookManagementPage />)
+  expect(await screen.findByText('小影')).toBeTruthy()
+  expect(screen.getByText(item.ip)).toBeTruthy()
+  expect(screen.getByText(item.ipLocation)).toBeTruthy()
   fireEvent.click(await screen.findByRole('button', { name: '审核通过' }))
   await screen.findByText('暂无此类留言。')
   expect(item.status).toBe('approved')

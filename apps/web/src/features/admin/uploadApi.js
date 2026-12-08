@@ -1,7 +1,11 @@
 // 文件作用：使用带鉴权的 multipart 请求上传单个文件，支持真实传输进度、超时和取消。
 import { API_BASE } from '../../lib/api'
+import { prepareUploadFile } from './prepareUploadFile'
 
-export function uploadFile(file, category, { signal, onProgress } = {}) {
+export async function uploadFile(file, category, { signal, onProgress, onPreparing } = {}) {
+  const prepared = await prepareUploadFile(file, category, { signal, onPreparing })
+  onPreparing?.(false)
+  signal?.throwIfAborted()
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const abort = () => xhr.abort()
@@ -30,10 +34,9 @@ export function uploadFile(file, category, { signal, onProgress } = {}) {
     xhr.onerror = () => finish(reject, new Error('网络异常，文件未上传成功'))
     xhr.ontimeout = () => finish(reject, new Error('上传超时，请重试'))
     xhr.onabort = () => finish(reject, new DOMException('已取消上传', 'AbortError'))
-    if (signal?.aborted) { reject(new DOMException('已取消上传', 'AbortError')); return }
     signal?.addEventListener('abort', abort, { once: true })
     const body = new FormData()
-    body.append('file', file)
+    body.append('file', prepared)
     xhr.send(body)
   })
 }

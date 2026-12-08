@@ -1,0 +1,24 @@
+[Unit]
+Description=Optimize Artist Wiki uploaded images and audio
+Requires=artist-wiki.service
+After=artist-wiki.service
+
+[Service]
+Type=oneshot
+User=artist-wiki
+Group=artist-wiki
+WorkingDirectory=/opt/artist-wiki/current/apps/server
+EnvironmentFile=/etc/artist-wiki.env
+RuntimeDirectory=artist-wiki-media-optimize
+ExecStart=/usr/bin/flock -n /run/artist-wiki-media-optimize/task.lock /opt/artist-wiki/runtime/bin/node scripts/optimize-uploads.mjs --apply
+TimeoutStartSec=6h
+UMask=0027
+Nice=15
+CPUWeight=20
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/artist-wiki/shared/uploads

@@ -2,7 +2,7 @@
 import { MapPin, Ticket } from 'lucide-react'
 import { getTimelineTags, isPendingEvent, eventStatusLabel, EVENT_STATUSES, PENDING_EVENT_NOTICE } from '@artist-wiki/content-types'
 import { Markdown } from './Markdown'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 import { useTimeline } from './useTimeline'
 import { TimelineTools, TimelineTags } from './TimelineTools'
 import { TimelinePagination } from './TimelinePagination'

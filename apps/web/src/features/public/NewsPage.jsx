@@ -5,6 +5,7 @@ import { Markdown } from './Markdown'
 import { useTimeline } from './useTimeline'
 import { TimelineTools, TimelineTags } from './TimelineTools'
 import { TimelinePagination } from './TimelinePagination'
+import { PageHeading } from './PageHeading'
 import { SearchHighlight } from '../../components/SearchHighlight'
 import { ImagePreview } from '../../components/ImagePreview'
 
@@ -48,8 +49,4 @@ export function NewsPage() {
       <TimelinePagination label="动态" {...timeline} />
     </div>
   )
-}
-
-export function PageHeading({ title, subtitle }) {
-  return <header className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div></header>
 }

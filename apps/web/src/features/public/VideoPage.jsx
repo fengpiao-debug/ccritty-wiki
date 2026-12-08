@@ -5,10 +5,11 @@ import { Play, Search, X } from 'lucide-react'
 import { VIDEO_CATEGORIES, matchesVideo, videoCategoryLabel } from '@artist-wiki/content-types'
 import { useContent } from './useContent'
 import { getVideoEmbedUrl } from '../../utils/content'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 import { resolveBilibiliJsonp } from '../../lib/bilibiliJsonp'
 import { Markdown } from './Markdown'
 import { SearchHighlight } from '../../components/SearchHighlight'
+import '../../styles/gallery.css'
 
 function VideoPlayer({ video, onClose }) {
   const dialogRef = useRef(null)

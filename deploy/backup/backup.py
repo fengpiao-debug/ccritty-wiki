@@ -147,6 +147,8 @@ def create_backup(config):
         # may add unreferenced files, which are harmless when restoring.
         files = []
         for path in sorted(uploads.rglob('*')):
+            if path.parent.parent == uploads / '.optimized' and path.name.startswith('.pending-'):
+                continue
             if path.is_symlink():
                 raise RuntimeError('Unexpected symbolic link inside uploads')
             if path.is_file():

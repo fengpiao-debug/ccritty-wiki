@@ -1,17 +1,22 @@
 // 留言和附件独立持久化，避免混入公开内容快照及公开 uploads 目录。
 import { pool } from '../store.js'
+import { enqueueGuestbookWebhook, initGuestbookWebhook } from './guestbookWebhookStore.js'
 
 export async function initGuestbook() {
+  await initGuestbookWebhook(pool)
   await pool.query(`CREATE TABLE IF NOT EXISTS guestbook_messages (
     id VARCHAR(80) PRIMARY KEY, owner_hash CHAR(64) NOT NULL,
     nickname VARCHAR(40) NOT NULL, markdown TEXT NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'pending', featured TINYINT NOT NULL DEFAULT 0, created_at VARCHAR(30) NOT NULL,
-    reviewed_by VARCHAR(80), reviewed_at VARCHAR(30),
+    reviewed_by VARCHAR(80), reviewed_at VARCHAR(30), display_nickname VARCHAR(40), client_ip VARCHAR(45),
     INDEX guestbook_status (status, created_at), INDEX guestbook_owner (owner_hash, created_at)
   ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
-  const [columns] = await pool.query("SHOW COLUMNS FROM guestbook_messages LIKE 'featured'")
-  if (!columns.length) {
-    try { await pool.query('ALTER TABLE guestbook_messages ADD COLUMN featured TINYINT NOT NULL DEFAULT 0') }
+  const [columns] = await pool.query('SHOW COLUMNS FROM guestbook_messages')
+  for (const [column, definition] of [
+    ['featured', 'TINYINT NOT NULL DEFAULT 0'], ['display_nickname', 'VARCHAR(40)'], ['client_ip', 'VARCHAR(45)'],
+  ]) {
+    if (columns.some(row => row.Field === column)) continue
+    try { await pool.query(`ALTER TABLE guestbook_messages ADD COLUMN ${column} ${definition}`) }
     catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error }
   }
   await pool.query(`CREATE TABLE IF NOT EXISTS guestbook_assets (
@@ -38,9 +43,9 @@ export const guestbookStore = {
       + (reportedOnly && admin ? ' AND EXISTS (SELECT 1 FROM guestbook_reports r WHERE r.message_id = m.id AND r.resolved_at IS NULL)' : '')
     const args = reportedOnly && admin ? [] : [owner || (admin ? status : 'approved')]
     const [counts] = await pool.query(`SELECT COUNT(*) AS total FROM guestbook_messages m WHERE ${where}`, args)
-    const reviewFields = admin ? ', m.reviewed_by AS reviewedBy, m.reviewed_at AS reviewedAt, (SELECT COUNT(*) FROM guestbook_reports r WHERE r.message_id = m.id AND r.resolved_at IS NULL) AS reportCount' : ''
+    const reviewFields = admin ? ', m.client_ip AS ip, m.reviewed_by AS reviewedBy, m.reviewed_at AS reviewedAt, (SELECT COUNT(*) FROM guestbook_reports r WHERE r.message_id = m.id AND r.resolved_at IS NULL) AS reportCount' : ''
     const order = !admin && sort === 'hot' ? 'likeCount DESC, m.created_at DESC, m.id DESC' : 'm.created_at DESC, m.id DESC'
-    const [rows] = await pool.query(`SELECT m.id, m.markdown, m.status, m.featured, m.created_at AS createdAt,
+    const [rows] = await pool.query(`SELECT m.id, m.display_nickname AS nickname, m.markdown, m.status, m.featured, m.created_at AS createdAt,
       (SELECT COUNT(*) FROM guestbook_likes l WHERE l.message_id = m.id) AS likeCount,
       EXISTS (SELECT 1 FROM guestbook_likes l WHERE l.message_id = m.id AND l.owner_hash = ?) AS liked,
       EXISTS (SELECT 1 FROM guestbook_reports r WHERE r.message_id = m.id AND r.owner_hash = ?) AS reported
@@ -61,11 +66,11 @@ export const guestbookStore = {
     const connection = await pool.getConnection()
     try {
       await connection.beginTransaction()
-      await connection.query('INSERT INTO guestbook_messages (id, owner_hash, nickname, markdown, created_at) VALUES (?, ?, ?, ?, ?)',
-        // 兼容旧表的必填列；匿名留言不采集昵称，也不返回历史昵称。
-        [message.id, message.owner, '', message.markdown, message.createdAt])
+      await connection.query("INSERT INTO guestbook_messages (id, owner_hash, nickname, display_nickname, client_ip, markdown, created_at) VALUES (?, ?, '', ?, ?, ?, ?)",
+        [message.id, message.owner, message.nickname, message.ip, message.markdown, message.createdAt])
       for (const asset of assets) await connection.query('INSERT INTO guestbook_assets (id, message_id, kind, mime, data) VALUES (?, ?, ?, ?, ?)',
         [asset.id, message.id, asset.kind, asset.mime, asset.data])
+      await enqueueGuestbookWebhook(connection, message.id)
       await connection.commit()
     } catch (error) { await connection.rollback(); throw error }
     finally { connection.release() }

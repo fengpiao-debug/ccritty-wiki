@@ -3,45 +3,41 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { DEFAULT_SITE_SETTINGS } from '@artist-wiki/content-types'
 import { contentApi } from '../../lib/api'
 import { SiteMetadata } from '../../components/SiteMetadata'
+import { readPublicCache, writePublicCache } from './publicCache'
 
 const SiteSettingsContext = createContext(null)
 
 export function SiteSettingsProvider({ children }) {
-  const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [ready, setReady] = useState(false)
-  const hasSettings = useRef(false)
+  const [state, setState] = useState(() => {
+    const cached = readPublicCache('settings')
+    return { settings: { ...DEFAULT_SITE_SETTINGS, ...cached }, ready: Boolean(cached), loading: !cached, error: '' }
+  })
   const revision = useRef(0)
   const updateSettings = useCallback((saved) => {
     revision.current += 1
-    setSettings({ ...DEFAULT_SITE_SETTINGS, ...saved })
-    hasSettings.current = true
-    setReady(true)
-    setLoading(false)
-    setError('')
+    writePublicCache('settings', saved)
+    setState({ settings: { ...DEFAULT_SITE_SETTINGS, ...saved }, ready: true, loading: false, error: '' })
   }, [])
   const reload = useCallback(async () => {
     const current = ++revision.current
-    if (!hasSettings.current) { setLoading(true); setError('') }
+    setState((previous) => previous.ready ? previous : { ...previous, loading: true, error: '' })
     try {
       const result = await contentApi.getSiteSettings()
-      if (current === revision.current) {
-        setSettings({ ...DEFAULT_SITE_SETTINGS, ...result.settings })
-        hasSettings.current = true
-        setReady(true)
-        setError('')
+      if (!result?.settings || typeof result.settings !== 'object' || Array.isArray(result.settings)) {
+        throw new Error('网站设置格式不正确')
       }
-    } catch (err) { if (current === revision.current) setError(err.message) }
-    finally { if (current === revision.current) setLoading(false) }
-  }, [])
+      if (current === revision.current) updateSettings(result.settings)
+    } catch (err) {
+      if (current === revision.current) setState((previous) => ({ ...previous, loading: false, error: err.message }))
+    }
+  }, [updateSettings])
   useEffect(() => {
     reload()
     window.addEventListener('focus', reload)
     return () => { revision.current += 1; window.removeEventListener('focus', reload) }
   }, [reload])
-  return <SiteSettingsContext.Provider value={{ settings, loading, error, ready, reload, updateSettings }}>
-    {ready && <SiteMetadata settings={settings} />}
+  return <SiteSettingsContext.Provider value={{ ...state, reload, updateSettings }}>
+    {state.ready && <SiteMetadata settings={state.settings} />}
     {children}
   </SiteSettingsContext.Provider>
 }

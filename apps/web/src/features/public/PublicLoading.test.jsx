@@ -21,13 +21,17 @@ function deferred() {
   const promise = new Promise((done, fail) => { resolve = done; reject = fail })
   return { promise, resolve, reject }
 }
-beforeEach(async () => {
+async function importPageModules() {
   vi.resetModules()
-  vi.resetAllMocks()
   ;({ PublicLayout } = await import('../../components/PublicLayout'))
   ;({ HomePage } = await import('./HomePage'))
   ;({ SiteSettingsProvider } = await import('./useSiteSettings'))
   ;({ useContent } = await import('./useContent'))
+}
+beforeEach(async () => {
+  vi.resetAllMocks()
+  localStorage.clear()
+  await importPageModules()
   document.title = '加载中…'
 })
 afterEach(cleanup)
@@ -94,4 +98,57 @@ it('已有真实数据时重新请求失败保留页面内容', async () => {
   expect(screen.getByText('真实页脚')).toBeTruthy()
   expect(document.title).toBe('真实标题')
   expectNoDemo()
+})
+
+it('刷新后先显示已保存的公开内容和设置，两个接口返回后原地更新', async () => {
+  api.getPublic.mockResolvedValue(content)
+  api.getSiteSettings.mockResolvedValue({ settings })
+  const firstVisit = mount()
+  await screen.findByRole('heading', { name: '真实歌手' })
+  firstVisit.unmount()
+
+  const contentRequest = deferred()
+  const settingsRequest = deferred()
+  api.getPublic.mockReturnValue(contentRequest.promise)
+  api.getSiteSettings.mockReturnValue(settingsRequest.promise)
+  await importPageModules()
+  mount()
+  expect(screen.getByRole('heading', { name: '真实歌手' })).toBeTruthy()
+  expect(screen.getByText('真实站名')).toBeTruthy()
+  expect(screen.queryByRole('status')).toBeNull()
+
+  await act(async () => {
+    contentRequest.resolve({ ...content, profile: { ...content.profile, artistName: '更新后的歌手' } })
+    settingsRequest.resolve({ settings: { ...settings, headerName: '更新后的站名' } })
+  })
+  expect(screen.getByRole('heading', { name: '更新后的歌手' })).toBeTruthy()
+  expect(screen.getByText('更新后的站名')).toBeTruthy()
+})
+
+it('刷新后接口失败时继续显示缓存，缓存过期后回到首次加载流程', async () => {
+  api.getPublic.mockResolvedValue(content)
+  api.getSiteSettings.mockResolvedValue({ settings })
+  const firstVisit = mount()
+  await screen.findByRole('heading', { name: '真实歌手' })
+  firstVisit.unmount()
+
+  api.getPublic.mockRejectedValue(new Error('离线'))
+  api.getSiteSettings.mockRejectedValue(new Error('离线'))
+  await importPageModules()
+  const cachedVisit = mount()
+  await act(async () => {})
+  expect(screen.getByRole('heading', { name: '真实歌手' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  cachedVisit.unmount()
+
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 25 * 60 * 60 * 1000)
+  try {
+    await importPageModules()
+    mount()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '真实歌手' })).toBeNull()
+  } finally {
+    now.mockRestore()
+  }
 })

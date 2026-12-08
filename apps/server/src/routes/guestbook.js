@@ -3,6 +3,7 @@ import multer from 'multer'
 import crypto from 'node:crypto'
 import sharp from 'sharp'
 import { validateUpload } from '../services/uploadValidation.js'
+import { guestbookIpLocation, normalizeGuestbookIp } from '../services/guestbookLocation.js'
 
 const ownerHash = request => {
   const key = request.get('X-Guest-Key') || ''
@@ -12,7 +13,7 @@ export function createGuestbookRouter({ store, authenticateUser }) {
   const router = express.Router()
   const attempts = new Map()
   const interactions = new Map()
-  const upload = multer({ storage: multer.memoryStorage(), limits: { files: 4, fileSize: 2 * 1024 * 1024, fields: 3, fieldSize: 24000, parts: 7 } }).array('files', 4)
+  const upload = multer({ storage: multer.memoryStorage(), limits: { files: 4, fileSize: 2 * 1024 * 1024, fields: 3, fieldSize: 24000, parts: 8 } }).array('files', 4)
   router.use(['/guestbook', '/admin/guestbook'], (_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
   router.get('/guestbook', async (req, res) => res.json(await store.list({ page: pageNumber(req.query.page), featuredOnly: req.query.featured === '1', viewer: ownerHash(req), sort: req.query.sort === 'hot' ? 'hot' : 'latest' })))
   router.get('/guestbook/mine', async (req, res) => {
@@ -50,6 +51,11 @@ export function createGuestbookRouter({ store, authenticateUser }) {
     attempt.count++; attempts.set(key, attempt)
     next()
   }, upload, async (req, res) => {
+    const submittedNickname = req.body?.nickname ?? ''
+    const displayName = typeof submittedNickname === 'string' ? submittedNickname.trim() : null
+    if (displayName === null || displayName.length > 40 || /[\r\n]/.test(displayName)) {
+      return res.status(400).json({ message: '昵称须为单行文字，最多 40 字' })
+    }
     const markdown = typeof req.body?.markdown === 'string' ? req.body.markdown.trim() : ''
     if (markdown.length > 5000 || (!markdown && !req.files?.length)) {
       return res.status(400).json({ message: '请填写留言（最多 5000 字），也可仅上传图片或表情' })
@@ -71,8 +77,10 @@ export function createGuestbookRouter({ store, authenticateUser }) {
         assets.push({ id: crypto.randomUUID(), kind: kinds[index], mime: 'image/webp', data })
       } catch { return res.status(400).json({ message: '图片无法读取或尺寸过大，请换一张图片' }) }
     }
-    const item = { id: crypto.randomUUID(), markdown, status: 'pending', featured: false, createdAt: new Date().toISOString() }
-    await store.create({ ...item, owner: ownerHash(req) }, assets)
+    const createdAt = new Date()
+    const nickname = displayName || `果冻${createdAt.getTime()}`
+    const item = { id: crypto.randomUUID(), nickname, markdown, status: 'pending', featured: false, createdAt: createdAt.toISOString() }
+    await store.create({ ...item, owner: ownerHash(req), ip: normalizeGuestbookIp(req.ip) }, assets)
     res.status(201).json({ item: { ...item, assets: assets.map(({ id, kind }) => ({ id, kind })) }, message: '留言已提交，审核通过后公开。现在仅你可预览。' })
   })
   async function serveAsset(req, res, admin = false) {
@@ -87,7 +95,9 @@ export function createGuestbookRouter({ store, authenticateUser }) {
   router.use('/admin/guestbook', ...authenticateUser)
   router.get('/admin/guestbook', async (req, res) => {
     const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending'
-    res.json(await store.list({ admin: true, status: req.query.status === 'featured' ? 'approved' : status, featuredOnly: req.query.status === 'featured', reportedOnly: req.query.status === 'reported', page: pageNumber(req.query.page) }))
+    const result = await store.list({ admin: true, status: req.query.status === 'featured' ? 'approved' : status, featuredOnly: req.query.status === 'featured', reportedOnly: req.query.status === 'reported', page: pageNumber(req.query.page) })
+    await Promise.all(result.items.map(async item => { item.ipLocation = await guestbookIpLocation(item.ip) }))
+    res.json(result)
   })
   router.get('/admin/guestbook/assets/:id', (req, res) => serveAsset(req, res, true))
   router.patch('/admin/guestbook/:id', async (req, res) => {

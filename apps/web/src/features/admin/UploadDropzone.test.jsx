@@ -41,9 +41,11 @@ describe('拖拽上传', () => {
     fireEvent.change(screen.getByLabelText('正文', { selector: 'input' }), { target: { files: [new File(['# 正文'], 'intro.md', { type: 'text/markdown' })] } })
     await waitFor(() => expect(onUploaded).toHaveBeenCalledWith({ text: '# 正文' }))
   })
-  it('双扩展名和多文件在发出请求前即被拒绝', () => {
+  it('危险扩展名和多文件在发出请求前即被拒绝', () => {
     render(<UploadDropzone category="image" label="图片" onUploaded={vi.fn()} />)
     drop('图片', [new File(['x'], '1.jpg.exe', { type: 'image/jpeg' })])
+    expect(screen.getByRole('alert').textContent).toContain('文件扩展名不受支持')
+    drop('图片', [new File(['x'], '1.exe.jpg', { type: 'image/jpeg' })])
     expect(screen.getByRole('alert').textContent).toContain('双重扩展名')
     drop('图片', [new File(['x'], '1.png'), new File(['y'], '2.png')])
     expect(screen.getByRole('alert').textContent).toContain('每次只能')

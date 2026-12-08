@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 import { guestbookRequest } from './guestbookApi'
 import { GuestbookCard, GuestbookPagination } from './GuestbookCard'
 import { WalineComposer } from './WalineComposer'
@@ -29,11 +29,12 @@ export function GuestbookPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [tab, page, revision, sort])
-  async function submit(markdown, files) {
+  async function submit(markdown, files, nickname) {
     setError(''); setNotice('')
     try {
       const body = new FormData()
       body.append('markdown', markdown)
+      if (nickname) body.append('nickname', nickname)
       body.append('kinds', JSON.stringify(files.map(item => item.kind)))
       files.forEach(item => body.append('files', item.file))
       const data = await guestbookRequest('', { method: 'POST', body })

@@ -40,6 +40,7 @@ export function GuestbookCard({ item, mine = false, admin = false, onUpdate, chi
     {!admin && <span className="guestbook-anonymous-avatar" aria-hidden="true"><UserRound size={16} /></span>}
     <div className="guestbook-comment-content">
     <header>
+      <strong className="guestbook-display-name">{item.nickname || '匿名访客'}</strong>
       {item.featured && item.status === 'approved' && <span className="guestbook-featured"><Star size={13} fill="currentColor" />精选</span>}
       {(mine || admin) && <span className={`guestbook-status ${item.status}`}>{({ pending: '待审核 · 仅本人可见', approved: '已公开', rejected: '未通过 / 已撤下 · 仅本人可见' })[item.status]}</span>}
       <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('zh-CN')}>{admin ? new Date(item.createdAt).toLocaleString('zh-CN') : relativeTime(item.createdAt)}</time>

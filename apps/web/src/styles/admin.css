@@ -93,6 +93,7 @@
 .cms-badge.green { color: #38815f; background: #edf7f0; }
 .cms-badge.amber { color: #a7823d; background: #fcf6e8; }
 .cms-badge.neutral { color: #76828d; background: #f1f4f6; }
+.cms-file-size { font-variant-numeric: tabular-nums; }
 .cms-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .cms-row-actions { display: flex; align-items: center; gap: 4px; }
 .cms-table .cms-table-empty { padding: 70px 20px; text-align: center; color: #98a1aa; }

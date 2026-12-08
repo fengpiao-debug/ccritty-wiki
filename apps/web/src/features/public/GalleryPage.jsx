@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Images, Search, X } from 'lucide-react'
 import { PHOTO_CATEGORIES, normalizePhotoAlbum, matchesPhotoAlbum, photoCategoryLabel, photoAuthorLabel } from '@artist-wiki/content-types'
 import { useContent } from './useContent'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 import { SearchHighlight } from '../../components/SearchHighlight'
-import { ImagePreviewDialog } from '../../components/ImagePreview'
+import { ImagePreviewDialog, originalImageUrl } from '../../components/ImagePreview'
 import { timelineEntries } from '../../utils/timeline'
+import '../../styles/gallery.css'
 
 const displayTime = (value) => value ? value.slice(0, 16).replace('T', ' ') : ''
 
@@ -43,7 +44,7 @@ function AlbumDetail({ album, onClose }) {
         {image.description && <p className="album-image-description">{image.description}</p>}
         {image.keywords && <p className="album-keywords"><span>关键词</span>{image.keywords}</p>}
         {album.images.length > 1 && <div className="album-thumbnails" aria-label="图集照片">{album.images.map((item, position) => <button type="button" key={item.id} aria-label={'查看第 ' + (position + 1) + ' 张图片'} aria-pressed={position === index} onClick={() => setIndex(position)}><img src={item.url} alt="" loading="lazy" /><span>{position + 1}</span></button>)}</div>}
-        {previewOpen && <ImagePreviewDialog key={image.id} src={image.url} alt={imageAlt} lockScroll={false} onClose={() => setPreviewOpen(false)} />}
+        {previewOpen && <ImagePreviewDialog key={image.id} src={originalImageUrl(image.url)} alt={imageAlt} lockScroll={false} onClose={() => setPreviewOpen(false)} />}
       </> : <p className="empty-copy">图集暂无照片。</p>}
     </div>
   </dialog>, document.body)

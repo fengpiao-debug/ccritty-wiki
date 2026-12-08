@@ -3,9 +3,10 @@ import { Disc3, Plus, Play, Search, X } from 'lucide-react'
 import { matchesSong, safeMvUrl } from '@artist-wiki/content-types'
 import { useContent } from './useContent'
 import { usePlayer } from '../player/PlayerContext'
-import { PageHeading } from './NewsPage'
+import { PageHeading } from './PageHeading'
 import { SearchHighlight } from '../../components/SearchHighlight'
 import { LyricsSearchExcerpt } from '../../components/LyricsSearchExcerpt'
+import '../../styles/gallery.css'
 
 const albumName = (song) => song.album?.trim() || '未归入专辑'
 export function MusicPage() {

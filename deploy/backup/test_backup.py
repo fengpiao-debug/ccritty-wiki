@@ -63,6 +63,15 @@ class BackupTests(unittest.TestCase):
             self.make_archive()
         self.assertEqual(list(self.local.iterdir()), [])
 
+    def test_backup_includes_published_media_variants_only(self):
+        variants = self.uploads / '.optimized' / 'audio'
+        variants.mkdir(parents=True)
+        (variants / '.pending-encoding.mp3').write_bytes(b'partial')
+        (variants / 'original.wav.mp3').write_bytes(b'playable')
+        with tarfile.open(self.make_archive()) as package:
+            self.assertNotIn('uploads/.optimized/audio/.pending-encoding.mp3', package.getnames())
+            self.assertEqual(package.extractfile('uploads/.optimized/audio/original.wav.mp3').read(), b'playable')
+
     def test_dump_failure_cleans_credentials_and_staging(self):
         with patch.object(backup, 'command', side_effect=RuntimeError('dump failed')):
             with self.assertRaises(RuntimeError):

@@ -1,11 +1,11 @@
-// 文件作用：验证上传文件不会接受双重扩展名或伪造的文件内容。
+// 文件作用：验证上传支持正常多点文件名，并拒绝危险双重扩展名或伪造的文件内容。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateUpload } from './services/uploadValidation.js'
 import { decodeMultipartFilename, prepareUpload } from './services/uploadService.js'
 import { requireUploadPermission } from './middleware/uploadPermission.js'
 import { validateAssetChanges } from './services/contentAssetPermissions.js'
-import { parseBilibili } from '@artist-wiki/content-types'
+import { parseBilibili, UPLOAD_TYPES, validateUploadMetadata } from '@artist-wiki/content-types'
 import sharp from 'sharp'
 import { createId } from '@artist-wiki/content-types'
 
@@ -46,6 +46,17 @@ test('accepts a valid PNG signature with an image MIME type', () => {
   assert.equal(result.ok, true)
 })
 
+test('accepts hashes, dates and version segments in filenames for every upload category', () => {
+  for (const [category, rule] of Object.entries(UPLOAD_TYPES)) {
+    for (const extension of rule.extensions) {
+      for (const basename of ['doubaom-invite-avatar.4c87ed4b', '封面.2026.12.08', '作品.v1.2.final']) {
+        const name = `${basename}${extension.toUpperCase()}`
+        assert.equal(validateUploadMetadata({ name, size: 1024 }, category), '', `${category}: ${name}`)
+      }
+    }
+  }
+})
+
 test('image processing rejects header-only or truncated images', async () => {
   const result = await prepareUpload({ originalname: 'photo.png', mimetype: 'image/png', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) }, 'image')
   assert.equal(result.ok, false)
@@ -53,17 +64,22 @@ test('image processing rejects header-only or truncated images', async () => {
 
 test('image processing decodes and re-encodes genuine images', async () => {
   const buffer = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#227365' } }).png().toBuffer()
-  const result = await prepareUpload({ originalname: 'photo.png', mimetype: 'image/png', buffer }, 'image')
-  assert.equal(result.ok, true)
-  assert.equal((await sharp(result.buffer).metadata()).width, 8)
+  for (const originalname of ['photo.png', 'doubaom-invite-avatar.4c87ed4b.png', '封面.2026.12.08.PNG']) {
+    const result = await prepareUpload({ originalname, mimetype: 'image/png', buffer }, 'image')
+    assert.equal(result.ok, true, originalname)
+    assert.equal((await sharp(result.buffer).metadata()).width, 8)
+  }
 })
 
-test('rejects extension/MIME mismatch and double extensions in both directions', () => {
+test('rejects extension/MIME mismatch, dangerous extensions and unsafe filenames', () => {
   const buffer = Buffer.from([0xff, 0xd8, 0xff])
-  for (const originalname of ['1.exe.jpg', '1.jpg.exe', 'file..jpg', '../file.jpg', 'file.jpg ', '.jpg', 'file\u202e.jpg']) {
+  for (const originalname of ['1.exe.jpg', '1.jpg.exe', '1.PHP.jpg', '1.php8.hash.jpg', '1.aspx.jpg', '1.js.jpg', 'file..jpg', '.hidden.jpg', 'file. .jpg', '../file.jpg', 'file.jpg ', '.jpg', 'file\u202e.jpg', 'file\u0000.jpg', 'file.php\u0000.jpg']) {
     assert.equal(validateUpload({ originalname, mimetype: 'image/jpeg', buffer }, 'image').ok, false, originalname)
   }
-  assert.equal(validateUpload({ originalname: 'photo.jpg', mimetype: 'image/png', buffer }, 'image').ok, false)
+  for (const originalname of ['photo.jpg', 'photo.4c87ed4b.jpg']) {
+    assert.equal(validateUpload({ originalname, mimetype: 'image/png', buffer }, 'image').ok, false)
+    assert.equal(validateUpload({ originalname, mimetype: 'image/jpeg', buffer: Buffer.from('not an image') }, 'image').ok, false)
+  }
 })
 
 test('UTF-8 text imports return text without a public resource URL', async () => {

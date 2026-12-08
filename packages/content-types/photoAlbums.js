@@ -69,8 +69,8 @@ export function photoAuthorLabel(album) {
 export function matchesPhotoAlbum(record, query, { includePrivate = false } = {}) {
   const album = normalizePhotoAlbum(record)
   const haystack = [album.title, album.description, photoCategoryLabel(album.category), photoAuthorLabel(album),
-    includePrivate ? album.fanId : '', album.publishedAt, album.publishedAt.replace('T', ' '), album.location,
-    ...album.images.flatMap((item) => [item.keywords, item.description]),
+  includePrivate ? album.fanId : '', album.publishedAt, album.publishedAt.replace('T', ' '), album.location,
+  ...album.images.flatMap((item) => [item.keywords, item.description]),
   ].join(' ').normalize('NFKC').toLocaleLowerCase()
   return String(query).normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/).every((word) => haystack.includes(word))
 }
