@@ -60,7 +60,7 @@
 .guestbook-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
 .guestbook-list-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; }
 .guestbook-list-filters { display: flex; gap: 12px; }
-.guestbook-list-filters button { border: 0; padding: 3px 0; background: transparent; color: var(--muted); font-size: 12px; }
+.guestbook-list-filters button { border: 0; padding: 3px 0; background: transparent; color: var(--muted); font-size: 15px; }
 .guestbook-list-filters [aria-pressed="true"] { color: var(--red); }
 .guestbook-sort { display: inline-flex; flex-shrink: 0; }
 .guestbook-sort button { min-width: 48px; padding: 5px 10px; background: transparent; color: var(--muted); font-size: 12px; border: 1px solid var(--line); }
@@ -89,7 +89,7 @@
 .guestbook-report-review p { margin-bottom: 10px; font-size: 13px; }
 .guestbook-report-review button { margin-right: 8px; }
 @media (max-width: 600px) { .guestbook-card { padding: 16px; } .guestbook-editor-bottom { padding: 8px; gap: 4px; } .guestbook-send { gap: 6px; } .guestbook-tools { gap: 0; } }
-@media (max-width: 480px) { .guestbook-list-heading { align-items: flex-start; }.guestbook-list-summary { display: block; }.guestbook-list-filters { gap: 10px; }.guestbook-comment { gap: 9px; } }
+@media (max-width: 480px) { .guestbook-list-heading { align-items: flex-start; flex-wrap: wrap; row-gap: 8px; }.guestbook-list-summary { display: block; }.guestbook-list-filters { gap: 10px; }.guestbook-comment { gap: 9px; } }
 
 .guestbook-toast-region { position: fixed; top: 88px; left: 50%; transform: translateX(-50%); z-index: 1000; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
 .guestbook-toast { margin: 0; padding: 12px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-light); color: var(--ink); box-shadow: var(--shadow); font-size: 14px; line-height: 1.7; text-align: center; }
@@ -115,7 +115,7 @@
 .waline-composer .wl-comment { margin: 0; }
 .waline-composer .wl-panel { margin: 0; background: rgba(255,255,255,.5); }
 .waline-composer .wl-panel:focus-within { border-color: var(--red); }
-.waline-composer textarea.wl-editor { min-height: 164px; padding: 16px; border: 0; border-radius: 12px 12px 0 0; background: transparent; color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.8; }
+.waline-composer textarea.wl-editor { min-height: 164px; padding: 16px; border: 0; border-radius: 12px 12px 0 0; background: transparent; color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.8; resize: none; }
 .waline-composer .wl-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 12px; }
 .waline-composer .wl-actions, .waline-composer .wl-info { display: contents; }
 .waline-composer .wl-action { width: 30px; height: 32px; margin: 0; padding: 4px; color: #5c5b57; }
