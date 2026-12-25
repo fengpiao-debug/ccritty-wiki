@@ -15,6 +15,8 @@
 .public-footer-email svg { flex-shrink: 0; }
 .public-footer-bottom { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 24px; padding: 18px 5%; border-top: 1px solid var(--line); font-size: 11px; }
 .public-footer-filings { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 20px; }
+.public-footer-filings > * { display: inline-flex; align-items: center; gap: 4px; }
+.public-footer-filings img { flex: none; object-fit: contain; }
 .public-footer-bottom:empty { display: none; }
 .public-footer a:hover { color: var(--red); }
 .about-page .markdown-body { max-width: 800px; overflow-wrap: anywhere; }
@@ -59,6 +61,8 @@
 .section-label { display: flex; flex-direction: column; gap: 7px; }
 .section-label small { color: var(--muted); font: 10px ui-sans-serif, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
 .section-label strong { font-size: 32px; }
+.latest-band .section-label { place-self: start; }
+.latest-band .section-label:is(:hover, :focus-visible) { color: var(--red); }
 .wide-copy { max-width: 720px; }
 .section-lead { margin: 0 0 28px; font-size: 28px; line-height: 1.5; }
 .markdown-body { min-width: 0; color: var(--muted); line-height: 2; overflow-wrap: anywhere; }

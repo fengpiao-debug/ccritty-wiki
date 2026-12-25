@@ -80,7 +80,7 @@ export function SiteSettingsPage() {
         <section className="cms-registry">
           <div className="cms-section-title"><h2>公共页脚</h2></div>
           <div className="cms-dialog-body cms-form-grid">
-            <p className="full cms-muted">显示在所有前台页面底部。站点介绍、关于摘要和联系方式可在这里修改；示例邮箱请替换为自己的邮箱。未填写的版权或备案信息不会显示。</p>
+            <p className="full cms-muted">显示在所有前台页面底部。版权说明中的 <code>{'{year}'}</code> 会自动显示为当前年份。未填写的版权或备案信息不会显示。</p>
             {input('footerName', '页脚站点名称', '例如：熙影 · 音乐档案')}
             {input('footerDescription', '页脚站点简介', '一句话介绍这个网站')}
             {input('footerTagline', '页脚小字', 'ARTIST ARCHIVE（留空隐藏）')}
@@ -90,7 +90,7 @@ export function SiteSettingsPage() {
             <label className="full">页脚关于摘要<textarea rows={3} value={draft?.footerAbout || ''} maxLength={200} onChange={(event) => patch('footerAbout', event.target.value)} /></label>
             {input('contactEmail', '联系邮箱', 'hello@example.com', 'email')}
             {input('contactNote', '联系说明', '资料补充、内容勘误与交流合作，欢迎来信。')}
-            {input('copyright', '版权说明', '例如：© 2026 网站名称')}
+            {input('copyright', '版权说明', DEFAULT_SITE_SETTINGS.copyright)}
             {input('icpNumber', 'ICP备案号', '填写实际备案号')}
             {input('icpUrl', 'ICP备案链接', 'https://beian.miit.gov.cn/', 'url')}
             {input('policeNumber', '公安备案号', '填写实际公安备案号')}

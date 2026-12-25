@@ -46,7 +46,7 @@ export function HomePage() {
       </section>
 
       <section className="content-band latest-band">
-        <div className="section-label"><strong>近讯</strong><small>Latest Notes</small></div>
+        <Link to="/news" className="section-label"><strong>近讯</strong><small>Latest Notes</small></Link>
         <div className="latest-list">
           {loading && <p className="empty-copy">正在展开档案...</p>}
           {latestNews.map(({ item, dateLabel }) => (

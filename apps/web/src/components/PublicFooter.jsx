@@ -20,9 +20,10 @@ function FooterLink(props) {
   }} />
 }
 
-function Filing({ number, url }) {
+function Filing({ number, url, icon }) {
   if (!number) return null
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{number}</a> : <span>{number}</span>
+  const label = <>{icon && <img src={icon} alt="" width="17" height="18" />}{number}</>
+  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : <span>{label}</span>
 }
 
 export function PublicFooter({ settings: savedSettings }) {
@@ -54,10 +55,10 @@ export function PublicFooter({ settings: savedSettings }) {
       </section>
     </div>
     <div className="public-footer-bottom">
-      {settings.copyright && <p>{settings.copyright}</p>}
+      {settings.copyright && <p>{settings.copyright.replaceAll('{year}', String(new Date().getFullYear()))}</p>}
       {(settings.icpNumber || settings.policeNumber) && <div className="public-footer-filings">
         <Filing number={settings.icpNumber} url={settings.icpUrl} />
-        <Filing number={settings.policeNumber} url={settings.policeUrl} />
+        <Filing number={settings.policeNumber} url={settings.policeUrl} icon="/police-filing.avif" />
       </div>}
     </div>
   </footer>

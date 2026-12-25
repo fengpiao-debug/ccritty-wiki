@@ -14,7 +14,7 @@ export const DEFAULT_SITE_SETTINGS = Object.freeze({
   footerAbout: '一个由音乐爱好者共同整理的小站，收录作品、舞台与影像，让喜欢的声音有迹可循。',
   contactEmail: 'hello@example.com',
   contactNote: '资料补充、内容勘误与交流合作，欢迎来信。',
-  copyright: '',
+  copyright: 'Copyright © 2026 - {year} CRITTY 粉丝后援会. All Rights Reserved.',
   icpNumber: '',
   icpUrl: 'https://beian.miit.gov.cn/',
   policeNumber: '',

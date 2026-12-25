@@ -31,6 +31,20 @@ const links = [
   ['活动行程', '/events'], ['影像记录', '/gallery'], ['视频作品', '/videos'], ['了解更多', '/about'],
 ]
 
+it('版权起始年份固定，结束年份随浏览器年份更新，只有公安备案带图标', () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date(2031, 0, 1))
+    const settings = { icpNumber: 'ICP备案号', policeNumber: '公安备案号', policeUrl: 'https://beian.mps.gov.cn/' }
+    render(<MemoryRouter><PublicFooter settings={settings} /></MemoryRouter>)
+    expect(screen.getByText('Copyright © 2026 - 2031 CRITTY 粉丝后援会. All Rights Reserved.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '公安备案号' }).querySelector('img').getAttribute('src')).toBe('/police-filing.avif')
+    expect(screen.getByRole('link', { name: 'ICP备案号' }).querySelector('img')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it.each(links)('页脚 %s 跨页及重复点击当前页时，均在目标内容渲染后回顶', (name, path) => {
   mount(path === '/' ? '/news' : '/')
   const renderedWhenScrolling = []

@@ -64,6 +64,7 @@ it.each(['content', 'settings'])('慢速 %s 请求期间不渲染演示资料，
   expect(screen.getByText('简介', { exact: true })).toBeTruthy()
   expectNoDemo()
   expect(document.title).toBe('真实标题')
+  expect(screen.getByRole('link', { name: /近讯/ }).getAttribute('href')).toBe('/news')
   expect([...document.querySelectorAll('.latest-item strong')].map((node) => node.textContent)).toEqual(['最新消息', '较新消息', '最旧消息'])
   expect(screen.getByText('新歌发布').closest('.latest-item').textContent).toContain('最新消息')
   expect(document.querySelectorAll('.latest-kind')).toHaveLength(1)

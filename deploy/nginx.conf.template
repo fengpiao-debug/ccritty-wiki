@@ -26,6 +26,9 @@ server {
     }
 
     location /uploads/ {
+        valid_referers none server_names;
+        if ($invalid_referer) { return 403; }
+        if ($http_sec_fetch_site = cross-site) { return 403; }
         proxy_pass http://127.0.0.1:3007;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -39,7 +42,17 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    location ~* ^/(?:waline-emojis/|[^/]+\.(?:avif|webp|png|jpe?g|gif|svg|mp3|flac|wav|ogg|m4a|mp4|webm)$) {
+        valid_referers none server_names;
+        if ($invalid_referer) { return 403; }
+        if ($http_sec_fetch_site = cross-site) { return 403; }
+        try_files $uri =404;
+    }
+
     location /assets/ {
+        valid_referers none server_names;
+        if ($invalid_referer) { return 403; }
+        if ($http_sec_fetch_site = cross-site) { return 403; }
         try_files $uri =404;
         expires 1y;
     }
