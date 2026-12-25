@@ -16,8 +16,11 @@ import { listImageAssets, updateImageAsset } from './services/imageAssetService.
 import { readUploadFileSizes } from './services/uploadFileSizes.js'
 import { serveOptimizedUploads, uploadRoot } from './services/optimizedUploads.js'
 import { preparePhotoAlbum } from './services/photoAlbumService.js'
+import { validateEventMedia } from './services/eventMedia.js'
 import { BilibiliMetadataError, resolveBilibiliMetadata } from './services/bilibiliMetadataService.js'
 import { createSiteSettingsRouter } from './routes/siteSettings.js'
+import { createActivitiesRouter } from './routes/activities.js'
+import { createActivityStore } from './services/activityStore.js'
 import { createPublicContentRouter } from './routes/publicContent.js'
 import { createGuestbookRouter } from './routes/guestbook.js'
 import { guestbookStore, initGuestbook } from './services/guestbookStore.js'
@@ -27,6 +30,7 @@ import { createGuestbookWebhookWorker } from './services/guestbookWebhook.js'
 import { createGuestbookWebhookRouter } from './routes/guestbookWebhook.js'
 
 const app = express()
+const activityStore = createActivityStore(pool)
 const webhookStore = createGuestbookWebhookStore(pool)
 const webhookWorker = createGuestbookWebhookWorker({ store: webhookStore, webOrigin: process.env.WEB_ORIGIN })
 const port = Number(process.env.PORT || 3007)
@@ -91,6 +95,7 @@ app.get('/api/auth/me', authRequired, hydrateUser, (request, response) => {
 })
 
 app.use('/api/admin', authRequired, hydrateUser)
+app.use('/api', createActivitiesRouter({ store: activityStore, audit }))
 app.use('/api', createGuestbookWebhookRouter({ store: webhookStore, audit, webOrigin: process.env.WEB_ORIGIN }))
 app.use('/api', createSiteSettingsRouter({ read: getSiteSettings, save: saveSiteSettings, audit }))
 app.get('/api/admin/content', async (request, response) => {
@@ -221,6 +226,10 @@ app.put('/api/admin/content/:type/:id', requireContentWrite, async (request, res
   if (!lock || lock.userId !== request.actor.id || new Date(lock.expiresAt).getTime() <= Date.now()) return response.status(423).json({ message: '编辑锁已失效，请重新打开编辑' })
   const assetError = validateAssetChanges(getItem(request.params.type, request.params.id), request.body || {}, request.actor, request.params.type)
   if (assetError) return response.status(403).json({ message: assetError })
+  if (request.params.type === 'event') {
+    const invalid = validateEventMedia(request.body || {})
+    if (invalid) return response.status(400).json({ message: invalid })
+  }
   if (request.params.type === 'photo') {
     const draft = { ...getItem('photo', request.params.id), ...request.body }
     try { request.body = preparePhotoAlbum(draft) }
@@ -328,6 +337,7 @@ app.use((error, _request, response, _next) => {
 })
 
 await initStore()
+await activityStore.init()
 await initGuestbook()
 if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_JWT_SECRET || process.env.ADMIN_JWT_SECRET.length < 32)) {
   throw new Error('生产环境必须配置长度至少 32 位的 ADMIN_JWT_SECRET')

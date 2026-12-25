@@ -1,7 +1,7 @@
 // 文件作用：公开 Wiki 的统一页面布局，负责主导航、内容出口和全局播放器。
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
-import { Image, Library, Newspaper, PlaySquare, UserRound, MessageSquare } from 'lucide-react'
+import { Image, Library, Newspaper, PlaySquare, UserRound, MessageSquare, Gift } from 'lucide-react'
 import { useContent } from '../features/public/useContent'
 import { useSiteSettings } from '../features/public/useSiteSettings'
 import { PublicFooter } from './PublicFooter'
@@ -10,6 +10,7 @@ import { BrandMark } from './BrandMark'
 const navItems = [
   ['/', '主卷', UserRound],
   ['/news', '动态', Newspaper],
+  ['/activities', '活动', Gift],
   ['/gallery', '影卷', Image],
   ['/music', '作品', Library],
   ['/videos', '视频', PlaySquare],

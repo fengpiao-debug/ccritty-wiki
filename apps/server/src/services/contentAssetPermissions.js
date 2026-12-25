@@ -6,7 +6,7 @@ export function validateAssetChanges(previous, payload, actor, type = '') {
   const allowedFields = {
     profile: ['heroImage'],
     news: ['cover'],
-    event: ['cover'],
+    event: ['cover', 'images'],
     photo: ['url', 'images', 'coverImageId'],
     song: ['cover'],
     video: ['cover'],

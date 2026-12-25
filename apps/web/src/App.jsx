@@ -6,6 +6,8 @@ import { HomePage } from './features/public/HomePage'
 import { SiteSettingsProvider } from './features/public/useSiteSettings'
 
 const TimelinePage = lazy(() => import('./features/public/TimelinePage'))
+const EventDetailPage = lazy(() => import('./features/public/EventDetailPage'))
+const ActivitiesPage = lazy(() => import('./features/public/ActivitiesPage'))
 const GalleryPage = lazy(() => import('./features/public/GalleryPage').then(({ GalleryPage }) => ({ default: GalleryPage })))
 const MusicPage = lazy(() => import('./features/public/MusicPage').then(({ MusicPage }) => ({ default: MusicPage })))
 const VideoPage = lazy(() => import('./features/public/VideoPage').then(({ VideoPage }) => ({ default: VideoPage })))
@@ -31,6 +33,8 @@ export function App() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/news" element={<TimelinePage />} />
+        <Route path="/news/events/:id" element={<EventDetailPage />} />
+        <Route path="/activities" element={<ActivitiesPage />} />
         <Route path="/events" element={<LegacyEventsRedirect />} />
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/music" element={<MusicPage />} />

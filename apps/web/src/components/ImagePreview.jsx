@@ -40,11 +40,11 @@ export function ImagePreviewDialog({ src, alt, onClose, lockScroll = true }) {
   </dialog>, document.body)
 }
 
-export function ImagePreview({ src, alt, className, label }) {
+export function ImagePreview({ src, alt, className, label, children }) {
   const [open, setOpen] = useState(false)
   return <>
     <button type="button" className={`image-preview-trigger ${className || ''}`} aria-label={label || `查看${alt}原图`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
+      {children ?? <img src={src} alt={alt} loading="lazy" decoding="async" />}
     </button>
     {open && <ImagePreviewDialog key={src} src={originalImageUrl(src)} alt={alt} onClose={() => setOpen(false)} />}
   </>

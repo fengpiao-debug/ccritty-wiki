@@ -9,10 +9,10 @@ export function timelineDate(value, formatter = localDate) {
   return { timestamp, dateLabel }
 }
 
-export function timelineEntries(items, dateField, sortOrder = 'desc', isPinned = () => false, timeZone) {
+export function timelineEntries(items, dateField, sortOrder = 'desc', priorityFor = () => 0, timeZone) {
   const formatter = timeZone ? new Intl.DateTimeFormat('zh-CN', { ...dateOptions, timeZone }) : localDate
   return items.map((item) => ({ item, ...timelineDate(item[dateField], formatter) })).sort((a, b) => {
-    const priority = Number(isPinned(b.item)) - Number(isPinned(a.item))
+    const priority = Number(priorityFor(b.item)) - Number(priorityFor(a.item))
     if (priority) return priority
     if (a.timestamp === null) return b.timestamp === null ? 0 : 1
     if (b.timestamp === null) return -1

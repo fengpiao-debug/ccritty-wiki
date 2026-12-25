@@ -18,7 +18,7 @@ vi.mock('../auth/AuthContext', () => ({
 }))
 vi.mock('../../lib/api', () => ({
   apiRequest: vi.fn(),
-  contentApi: { users: vi.fn(), createUser: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn(), getAdminContent: vi.fn(), getAdminSiteSettings: vi.fn(), getSiteSettings: vi.fn(), imageAssets: vi.fn(), updateImageAsset: vi.fn(), lock: vi.fn(), unlock: vi.fn() },
+  contentApi: { users: vi.fn(), createUser: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn(), getAdminContent: vi.fn(), getAdminSiteSettings: vi.fn(), saveSiteSettings: vi.fn(), getSiteSettings: vi.fn(), imageAssets: vi.fn(), updateImageAsset: vi.fn(), lock: vi.fn(), unlock: vi.fn() },
 }))
 vi.mock('./uploadApi', () => ({ uploadFile: vi.fn() }))
 import { uploadFile } from './uploadApi'
@@ -63,6 +63,27 @@ describe('后台职责与交互', () => {
     mount('/admin/settings')
     expect(await screen.findByRole('heading', { name: '歌手简介', exact: true })).toBeTruthy()
     expect(screen.queryByRole('link', { name: '网站设置' })).toBeNull()
+    expect(contentApi.getAdminSiteSettings).toHaveBeenCalledTimes(1)
+  })
+  it('管理员可独立预览和保存关于正文，仅提交改动的设置', async () => {
+    contentApi.getAdminSiteSettings.mockResolvedValue({ settings: { aboutMarkdown: '原有正文', siteTitle: '原站点' } })
+    contentApi.saveSiteSettings.mockResolvedValue({ settings: { aboutMarkdown: '## 新的介绍', siteTitle: '另一个窗口更新的站点' } })
+    const view = mount('/admin/users')
+    fireEvent.click(await screen.findByRole('link', { name: '关于本站' }))
+    const body = await screen.findByDisplayValue('原有正文')
+    expect(screen.queryByLabelText('网站标题（浏览器标签页）')).toBeNull()
+    fireEvent.change(body, { target: { value: '## 新的介绍' } })
+    fireEvent.click(screen.getByText('预览关于内容'))
+    expect(screen.getByRole('heading', { name: '新的介绍' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '保存关于页面' }))
+    await screen.findByText('关于页面已保存。')
+    expect(contentApi.saveSiteSettings).toHaveBeenCalledWith({ aboutMarkdown: '## 新的介绍' })
+    await waitFor(() => expect(document.title).toBe('另一个窗口更新的站点'))
+    view.unmount()
+    fixture.user = editor
+    mount('/admin/about')
+    await screen.findByRole('heading', { name: '歌手简介' })
+    expect(screen.queryByRole('link', { name: '关于本站' })).toBeNull()
     expect(contentApi.getAdminSiteSettings).toHaveBeenCalledTimes(1)
   })
   it('管理员默认进入账号表，不请求内容接口，不显示内容导航', async () => {

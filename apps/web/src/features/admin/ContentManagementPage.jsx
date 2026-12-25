@@ -18,6 +18,7 @@ export function ContentManagementPage({ module }) {
   const auth = useAuth()
   const canWrite = auth.can(`${module.scope}.write`)
   const [items, setItems] = useState([])
+  const [eventMedia, setEventMedia] = useState({})
   const [audioSizes, setAudioSizes] = useState({})
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('active')
@@ -38,18 +39,22 @@ export function ContentManagementPage({ module }) {
     setLoading(true); setError('')
     try {
       const content = await contentApi.getAdminContent({ audioSizes: isSong })
+      if (isEvent) setEventMedia({ songs: content.songs, videos: content.videos })
       const collection = content[module.key]
       setItems(Array.isArray(collection) ? collection : collection ? [collection] : [])
       setAudioSizes(content.audioSizes || {})
     } catch (err) { setError(err.message) } finally { setLoading(false) }
-  }, [module.key, isSong])
+  }, [module.key, isSong, isEvent])
   useEffect(() => { reload() }, [reload])
   const visible = items.filter((item) => (filter === 'all' || (filter === 'deleted' ? !!item.deletedAt : !item.deletedAt)) && (isAlbum
     ? (category === 'all' || normalizePhotoAlbum(item).category === category) && matchesPhotoAlbum(item, query, { includePrivate: true })
     : module.type === 'song' ? matchesSong(item, query)
       : module.type === 'video' ? (category === 'all' || (item.category || 'other') === category) && matchesVideo(item, query)
-        : isEvent ? fuzzyMatches([item.title, item.city, item.venue, item.startsAt, timelineDate(item.startsAt).dateLabel, eventStatusLabel(item.status), ...getTimelineTags(item)], query)
+        : isEvent ? fuzzyMatches([item.title, item.city, item.venue, item.performers, item.startsAt, timelineDate(item.startsAt).dateLabel, eventStatusLabel(item.status), ...getTimelineTags(item)], query)
           : (item.title || item.artistName || '').includes(query))).sort((a, b) => {
+    if (isEvent && (a.status === 'cancelled') !== (b.status === 'cancelled')) {
+      return a.status === 'cancelled' ? 1 : -1
+    }
     const aTime = Date.parse(a.updatedAt)
     const bTime = Date.parse(b.updatedAt)
     if (!Number.isFinite(aTime)) return Number.isFinite(bTime) ? 1 : 0
@@ -108,9 +113,9 @@ export function ContentManagementPage({ module }) {
       </tbody></table></div>}
       <div className="cms-pagination"><span>共 {visible.length} 条内容</span></div>
     </section>
-    {editing && <ContentEditorDialog item={editing} module={module} canWrite={canWrite} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice('内容已保存，历史版本已生成'); reload() }} />}
+    {editing && <ContentEditorDialog item={editing} module={module} eventMedia={eventMedia} canWrite={canWrite} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice('内容已保存，历史版本已生成'); reload() }} />}
     {batchUploading && canWrite && module.type === 'song' && <BatchSongUploadDialog onClose={() => setBatchUploading(false)} onSaved={(count) => { setNotice(`已保存 ${count} 首歌曲，历史版本已生成`); reload() }} />}
-    {history && <VersionHistoryPanel item={history} module={module} canWrite={canWrite} onClose={() => setHistory(null)} onRestored={() => { setHistory(null); setNotice('已恢复为新版本'); reload() }} />}
+    {history && <VersionHistoryPanel item={history} module={module} eventMedia={eventMedia} canWrite={canWrite} onClose={() => setHistory(null)} onRestored={() => { setHistory(null); setNotice('已恢复为新版本'); reload() }} />}
     {deleting && <AdminDialog title="删除内容" onClose={() => setDeleting(null)} busy={busy}><div className="cms-dialog-body"><p>确认删除「{deleting.title}」？历史版本将保留。</p>{error && <p className="cms-alert error" role="alert">{error}</p>}</div><footer className="cms-dialog-footer"><button className="cms-button" disabled={busy} onClick={() => setDeleting(null)}>取消</button><button className="cms-button danger" disabled={busy} onClick={remove}>确认删除</button></footer></AdminDialog>}
   </>
 }

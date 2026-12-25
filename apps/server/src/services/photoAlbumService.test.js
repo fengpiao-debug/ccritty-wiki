@@ -58,3 +58,16 @@ test('nested images and cover selection require image permissions and cannot be 
   assert.match(validateAssetChanges(null, album(), editor, 'news'), /不匹配/)
   assert.equal(validateAssetChanges(null, album(), { ...editor, permissions: ['image.read', 'image.write'] }, 'photo'), '')
 })
+
+test('event photos require image permission to add, reorder or clear, including when restoring an older version', () => {
+  const writer = { role: 'editor', permissions: ['text.read', 'text.write'] }
+  const photographer = { ...writer, permissions: [...writer.permissions, 'image.read', 'image.write'] }
+  const event = { images: album().images }
+  assert.equal(validateAssetChanges(null, event, photographer, 'event'), '')
+  assert.match(validateAssetChanges(null, event, writer, 'event'), /image.write/)
+  assert.equal(validateAssetChanges(event, { ...event, title: '改名' }, writer, 'event'), '')
+  assert.match(validateAssetChanges(event, { images: event.images.toReversed() }, writer, 'event'), /image.write/)
+  assert.match(validateAssetChanges(event, { images: null }, writer, 'event'), /image.write/)
+  assert.equal(validateAssetChanges(event, { images: null }, photographer, 'event'), '')
+  assert.match(validateAssetChanges(null, { coverImageId: 'a' }, photographer, 'event'), /不匹配/)
+})

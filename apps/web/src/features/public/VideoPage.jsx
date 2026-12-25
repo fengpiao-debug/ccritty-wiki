@@ -11,7 +11,7 @@ import { Markdown } from './Markdown'
 import { SearchHighlight } from '../../components/SearchHighlight'
 import '../../styles/gallery.css'
 
-function VideoPlayer({ video, onClose }) {
+export function VideoPlayer({ video, onClose }) {
   const dialogRef = useRef(null)
   const titleId = useId()
 

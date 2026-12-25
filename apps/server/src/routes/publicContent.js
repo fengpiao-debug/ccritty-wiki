@@ -21,6 +21,13 @@ export function createPublicContentRouter({ read }) {
     response.json(content)
   })
 
+  router.get('/events/:id', (request, response) => {
+    const event = read().events?.find((item) => item.id === request.params.id && !item.deletedAt)
+    response.set('Cache-Control', 'no-store')
+    if (!event) return response.status(404).json({ message: '演出不存在或已下架' })
+    response.json(event)
+  })
+
   router.get('/timeline/:type', (request, response) => {
     const { type } = request.params
     if (!['news', 'events'].includes(type)) return response.status(404).json({ message: '栏目不存在' })

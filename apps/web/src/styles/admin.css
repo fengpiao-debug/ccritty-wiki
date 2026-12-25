@@ -322,6 +322,10 @@ p.cms-upload-success { margin: 10px 0 0; font-size: 12px; }
 
 /* 图集表单与多图管理。 */
 .cms-album-section { margin: 28px 0 14px; }
+.cms-event-picker { display: grid; align-content: start; gap: 8px; min-width: 0; font-size: 13px; }
+.cms-event-picker h4, .cms-event-picker p, .cms-event-picker ol { margin: 0; padding: 0; }
+.cms-event-picker li { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.cms-event-picker li > span { overflow-wrap: anywhere; }
 .cms-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .cms-upload > .cms-batch-actions:not(:empty) { margin-top: 12px; }
 .cms-batch-help { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0 0 16px; }
@@ -365,3 +369,6 @@ p.cms-upload-success { margin: 10px 0 0; font-size: 12px; }
   .cms-album-image { grid-template-columns: minmax(0, 1fr); }.cms-album-thumb img { height: 160px; }
   .cms-album-url { flex-wrap: wrap; }.cms-album-url label { flex-basis: 100%; }
 }
+.cms-activity { margin-bottom: 20px; overflow-wrap: anywhere; }
+.cms-activity summary { cursor: pointer; margin-block: 12px; }
+.cms-activity-tiers > div { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 3fr) 32px; gap: 10px; align-items: end; margin: 12px 0; }

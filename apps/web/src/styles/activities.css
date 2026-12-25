@@ -1,0 +1,12 @@
+.activities-page { max-width: 1040px; margin: auto; }
+.official-activity { margin: 0 0 38px; padding: clamp(18px, 4vw, 44px); background: var(--paper-light); border-top: 3px solid var(--red-deep); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.official-activity h2 { font-size: clamp(22px, 3vw, 32px); font-weight: 600; }
+.official-activity header p, .official-activity .muted-copy, .official-activity code { font: 13px/1.8 ui-sans-serif, sans-serif; color: #6b6258; margin: 8px 0 16px; }
+.activity-action, .official-activity li { display: flex; align-items: center; gap: 12px; padding: 17px 0; border-bottom: 1px solid var(--line); }
+.activity-action { justify-content: space-between; flex-wrap: wrap; }
+.activity-action strong { font-size: 32px; color: var(--red-deep); }
+.activity-action button:disabled { cursor: default; background: #43675d; opacity: 1; }
+.official-activity li span { flex: 1; }
+.official-activity li svg, .official-activity [role=alert] { color: var(--red-deep); }
+.official-activity li strong { font-size: 13px; color: #345f55; }
+.official-activity ul { margin-bottom: 20px; }

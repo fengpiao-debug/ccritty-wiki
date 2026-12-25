@@ -18,13 +18,13 @@ export function EventsPage() {
       {!loading && !error && !entries.length && <p className="empty-copy">{selectedTag ? '没有找到匹配的活动，试试其他标签或清空搜索。' : query.trim() ? '没有找到匹配的活动，试试其他关键词。' : '暂无活动，新的行程将在这里记录。'}</p>}
       <div className="event-timeline">
         {entries.map(({ item: event, timestamp, dateLabel }) => (
-          <EventCard key={event.id} event={event} timestamp={timestamp} dateLabel={dateLabel} query={query}>
+          <EventCard key={event.id} event={event} timestamp={timestamp} dateLabel={dateLabel} query={query} detailPath={`/news/events/${encodeURIComponent(event.id)}`}>
             <TimelineTags {...timeline} tags={getTimelineTags(event)} />
-            {event.markdown && <details open={!!query.trim()}>
-              <summary>演出详情</summary>
+            {event.markdown && query.trim() && <details open>
+              <summary>演出详情摘要</summary>
               <Markdown>{event.markdown}</Markdown>
             </details>}
-            {event.ticketUrl && <a className="source-link" href={event.ticketUrl} target="_blank" rel="noreferrer"><Ticket size={14} />购票 / 报名</a>}
+            {event.status !== 'cancelled' && /^https?:\/\//i.test(event.ticketUrl) && <a className="source-link" href={event.ticketUrl} target="_blank" rel="noreferrer"><Ticket size={14} />购票 / 报名</a>}
           </EventCard>
         ))}
       </div>

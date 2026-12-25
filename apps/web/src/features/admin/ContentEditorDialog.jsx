@@ -4,9 +4,9 @@ import { Save } from 'lucide-react'
 import { contentApi } from '../../lib/api'
 import { AdminDialog } from './AdminDialog'
 import { ContentFields } from './ContentFields'
-import { normalizePhotoAlbum, validatePhotoAlbum, validateMediaMetadata, normalizeTags, getTimelineTags, validateTags, normalizeNewsKind, validateNewsKind } from '@artist-wiki/content-types'
+import { normalizePhotoAlbum, validatePhotoAlbum, validateMediaMetadata, normalizeTags, getTimelineTags, validateTags, normalizeNewsKind, validateNewsKind, safeMvUrl } from '@artist-wiki/content-types'
 
-export function ContentEditorDialog({ item, module, canWrite, onClose, onSaved }) {
+export function ContentEditorDialog({ item, module, eventMedia, canWrite, onClose, onSaved }) {
   const [draft, setDraft] = useState(() => {
     if (module.type === 'photo') return normalizePhotoAlbum(item)
     if (['news', 'event'].includes(module.type)) {
@@ -54,7 +54,14 @@ export function ContentEditorDialog({ item, module, canWrite, onClose, onSaved }
     }
     const hasTags = ['news', 'event'].includes(module.type)
     const { pendingTag, ...payload } = draft
-    if (module.type === 'event') payload.status = String(draft.status || '').trim()
+    if (module.type === 'event') {
+      payload.status = String(draft.status || '').trim()
+      payload.ticketUrl = (draft.ticketUrl || '').trim()
+      if (payload.ticketUrl && !safeMvUrl(payload.ticketUrl)) {
+        setError('购票链接需要是有效的 HTTP 或 HTTPS 地址')
+        return
+      }
+    }
     if (module.type === 'news') {
       const invalid = validateNewsKind(draft.newsKind)
       if (invalid) { setError(invalid); return }
@@ -77,7 +84,7 @@ export function ContentEditorDialog({ item, module, canWrite, onClose, onSaved }
       {loading && <p role="status">正在申请编辑锁…</p>}
       {error && <p className="cms-alert error" role="alert">{error}</p>}
       {!creatingEvent && <div className="cms-meta-strip"><span>创建时间：{formatTime(draft.createdAt)}</span><span>更新时间：{formatTime(draft.updatedAt)}</span></div>}
-      <ContentFields type={module.type} value={draft} onChange={setDraft} disabled={!locked || busy} uploads onBusyChange={(active) => setUploadCount((count) => Math.max(0, count + (active ? 1 : -1)))} />
+      <ContentFields type={module.type} value={draft} eventMedia={eventMedia} onChange={setDraft} disabled={!locked || busy} uploads onBusyChange={(active) => setUploadCount((count) => Math.max(0, count + (active ? 1 : -1)))} />
       {locked && <label className="cms-summary-field">变更说明<input value={draft.changeSummary || ''} onChange={(e) => setDraft({ ...draft, changeSummary: e.target.value })} /></label>}
     </div><footer className="cms-dialog-footer"><button type="button" className="cms-button" disabled={pending} onClick={onClose}>关闭</button>{locked && <button className="cms-button primary" disabled={pending}><Save size={16} />{busy ? '保存中…' : uploadCount ? '等待处理完成…' : '保存并生成版本'}</button>}</footer></form>
   </AdminDialog>
