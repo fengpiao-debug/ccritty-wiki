@@ -1,10 +1,17 @@
+const dateOptions = { year: 'numeric', month: '2-digit', day: '2-digit' }
+const localDate = new Intl.DateTimeFormat('zh-CN', dateOptions)
+
+export function timelineDate(value, formatter = localDate) {
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) return { timestamp: null, dateLabel: '日期待定' }
+  // 仅含年月日的记录表示日历日期，跨时区浏览时也要保留当天。
+  const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.replaceAll('-', '/') : formatter.format(timestamp)
+  return { timestamp, dateLabel }
+}
+
 export function timelineEntries(items, dateField, sortOrder = 'desc', isPinned = () => false, timeZone) {
-  const formatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', ...(timeZone ? { timeZone } : {}) })
-  return items.map((item) => {
-    const parsed = Date.parse(item[dateField])
-    const timestamp = Number.isFinite(parsed) ? parsed : null
-    return { item, timestamp, dateLabel: timestamp === null ? '日期待定' : formatter.format(new Date(timestamp)) }
-  }).sort((a, b) => {
+  const formatter = timeZone ? new Intl.DateTimeFormat('zh-CN', { ...dateOptions, timeZone }) : localDate
+  return items.map((item) => ({ item, ...timelineDate(item[dateField], formatter) })).sort((a, b) => {
     const priority = Number(isPinned(b.item)) - Number(isPinned(a.item))
     if (priority) return priority
     if (a.timestamp === null) return b.timestamp === null ? 0 : 1

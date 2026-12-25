@@ -41,7 +41,7 @@ export function HomePage() {
 
       <section className="content-band summary-grid">
         <Link to="/music" className="summary-stat"><Music2 size={20} /><strong>{content.songs.length}</strong><span>作品收录</span></Link>
-        <Link to="/events" className="summary-stat"><CalendarDays size={20} /><strong>{upcomingEventCount}</strong><span>未来活动</span></Link>
+        <Link to="/news?view=events" className="summary-stat"><CalendarDays size={20} /><strong>{upcomingEventCount}</strong><span>未来活动</span></Link>
         <Link to="/gallery" className="summary-stat"><span className="seal-small">影</span><strong>{content.photos.reduce((count, album) => count + normalizePhotoAlbum(album).images.length, 0)}</strong><span>影像记录</span></Link>
       </section>
 

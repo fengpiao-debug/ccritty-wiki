@@ -39,7 +39,7 @@ it('shows actual audio size and distinguishes unknown sizes from missing audio',
   expect(contentApi.getAdminContent).toHaveBeenCalledWith({ audioSizes: true })
 })
 
-it.each(adminModules.filter((module) => module.type !== 'profile'))('$label 默认按真实更新时间降序，切换升序后无时间记录仍置底', async (module) => {
+it.each(adminModules.filter((module) => !['profile', 'event'].includes(module.type)))('$label 默认按真实更新时间降序，切换升序后无时间记录仍置底', async (module) => {
   contentApi.getAdminContent.mockResolvedValue({ [module.key]: records })
   render(<ContentManagementPage module={module} />)
   await screen.findByText('最近更新')
@@ -54,6 +54,21 @@ it.each(adminModules.filter((module) => module.type !== 'profile'))('$label 默�
   fireEvent.click(screen.getByRole('button', { name: '更新时间 最早' }))
   expect(rowTitles()).toEqual(['最近更新', '同时更新', '较早更新', '没有时间', '无效时间'])
   expect(records.map((item) => item.id)).toEqual(['older', 'missing', 'newer', 'invalid', 'tie'])
+})
+
+it('活动卡片可切换更新时间顺序，按城市搜索并保留只读权限', async () => {
+  const events = records.map((item, index) => ({ ...item, city: index === 0 ? '杭州' : '南京' }))
+  contentApi.getAdminContent.mockResolvedValue({ events })
+  render(<ContentManagementPage module={adminModules.find((module) => module.type === 'event')} />)
+  await screen.findByText('最近更新')
+  const titles = () => screen.getAllByRole('article').map((card) => within(card).getByRole('heading').textContent)
+  expect(titles()).toEqual(['最近更新', '同时更新', '较早更新', '没有时间', '无效时间'])
+  fireEvent.click(screen.getByRole('button', { name: '更新时间 最新' }))
+  expect(titles()).toEqual(['较早更新', '最近更新', '同时更新', '没有时间', '无效时间'])
+  fireEvent.change(screen.getByLabelText('搜索内容'), { target: { value: '杭州' } })
+  expect(titles()).toEqual(['较早更新'])
+  expect(screen.getByRole('button', { name: '查看 较早更新' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '新增活动' })).toBeNull()
 })
 
 it('排序可组合搜索、分类、删除状态，刷新数据后保持顺序', async () => {

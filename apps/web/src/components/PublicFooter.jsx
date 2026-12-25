@@ -39,7 +39,7 @@ export function PublicFooter({ settings: savedSettings }) {
         <h2>探索档案</h2>
         <FooterLink to="/music">音乐作品</FooterLink>
         <FooterLink to="/news">近期动态</FooterLink>
-        <FooterLink to="/events">活动行程</FooterLink>
+        <FooterLink to="/news?view=events">活动行程</FooterLink>
         <FooterLink to="/gallery">影像记录</FooterLink>
         <FooterLink to="/videos">视频作品</FooterLink>
       </nav>

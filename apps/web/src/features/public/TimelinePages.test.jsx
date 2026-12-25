@@ -1,7 +1,7 @@
 // 验证时间线搜索、排序和图片展示，使用模拟内容，避免修改真实资料。
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { NewsPage } from './NewsPage'
 import { EventsPage } from './EventsPage'
 import { publicTimelinePage } from '../../../../server/src/services/publicTimelineService.js'
@@ -19,7 +19,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function () { this.removeAttribute('open') } })
 })
 afterEach(() => { cleanup(); delete HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.close })
-const settled = () => waitFor(() => expect(screen.queryByText(/^正在加载(?:动态|活动)…$/)).toBeNull())
+const settled = () => waitFor(() => expect(screen.queryAllByText(/^正在加载(?:动态|活动)…$/)).toHaveLength(0))
 const render = async (ui, path = '/') => {
   const view = renderView(ui, { wrapper: ({ children }) => <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter> })
   if (fixture.loading) await waitFor(() => expect(fixture.resolve).toBeTypeOf('function'))
@@ -50,6 +50,14 @@ it('空动态列表区分加载中和暂无内容', async () => {
   await act(async () => fixture.resolve())
   await settled()
   expect(screen.getByText('暂无动态，新的消息将在这里记录。')).toBeTruthy()
+})
+
+it('仅公布日期的活动在西半球按原日期显示和搜索，具体时刻按浏览器时区显示', () => {
+  const events = [{ startsAt: '2026-11-01' }, { startsAt: '2026-11-01T01:30:00Z' }]
+  const options = { timeZone: 'America/Los_Angeles' }
+  const page = publicTimelinePage(events, 'events', options)
+  expect(page.entries.map((entry) => entry.dateLabel)).toEqual(['2026/10/31', '2026/11/01'])
+  expect(publicTimelinePage(events, 'events', { ...options, q: '2026/11/01' }).total).toBe(1)
 })
 
 it('活动封面读取已保存地址，无封面项不产生空图片且保留票务链接', async () => {
@@ -254,7 +262,7 @@ it('旧活动类型变成可点击标签，与新标签统一筛选且不重复�
 
 it('直接访问旧活动类型的标签链接可以找到原有活动', async () => {
   fixture.content.events = [{ id: 'legacy', title: '旧分类活动', category: '拼盘演出' }, { id: 'other', title: '其他活动', category: '其他' }]
-  await render(<EventsPage />, '/events?tag=' + encodeURIComponent('拼盘演出'))
+  await render(<EventsPage />, '/news?view=events&eventTag=' + encodeURIComponent('拼盘演出'))
   expect(titles()).toEqual(['旧分类活动'])
   expect(screen.getByRole('button', { name: '查看标签：拼盘演出' }).getAttribute('aria-pressed')).toBe('true')
 })
@@ -284,17 +292,20 @@ it.each(timelines)('$label 点击内容标签进行精确筛选，可叠加搜�
 it('标签链接可跨动态和活动跳转并保留筛选', async () => {
   fixture.content.news = [{ id: 'n1', title: '动态一', tags: ['音乐会 & 现场'] }]
   fixture.content.events = [{ id: 'e1', title: '活动一', tags: ['音乐会 & 现场'] }, { id: 'e2', title: '无关活动' }]
-  await render(<Routes><Route path="/news" element={<NewsPage />} /><Route path="/events" element={<EventsPage />} /></Routes>, '/news?tag=' + encodeURIComponent('音乐会 & 现场'))
-  expect(titles()).toEqual(['动态一'])
-  await clickAndWait(screen.getByRole('link', { name: '查看同标签活动 →' }))
-  expect(titles()).toEqual(['活动一'])
-  await clickAndWait(screen.getByRole('link', { name: '查看同标签动态 →' }))
-  expect(titles()).toEqual(['动态一'])
+  await render(<><NewsPage /><EventsPage /></>, '/news?tag=' + encodeURIComponent('音乐会 & 现场'))
+  await screen.findByText('无关活动')
+  expect(screen.getByText('动态一')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: '查看同标签活动 →' }))
+  await waitFor(() => expect(titles()).toEqual(['动态一', '活动一']))
+  expect(screen.getByRole('link', { name: '查看同标签动态 →' }).getAttribute('href')).toContain('/news?tag=')
+  await clickAndWait(within(screen.getByRole('group', { name: '动态标签筛选' })).getByText('全部标签'))
+  expect(screen.getByRole('group', { name: '活动标签筛选' })).toBeTruthy()
+  expect(titles()).toEqual(['动态一', '活动一'])
 })
 
 it.each(timelines)('$label 直接访问不存在的标签时显示空结果，可恢复全部内容', async ({ Page, key }) => {
   fixture.content[key] = [{ id: 'legacy', title: '历史记录', tags: '音乐会，现场，现场' }]
-  await render(<Page />, '/?tag=不存在')
+  await render(<Page />, key === 'events' ? '/news?eventTag=不存在' : '/news?tag=不存在')
   expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
   expect(screen.getByRole('status').textContent).toContain('标签：不存在')
   await clickAndWait(screen.getByRole('button', { name: '全部标签' }))

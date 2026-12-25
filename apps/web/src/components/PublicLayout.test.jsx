@@ -32,7 +32,7 @@ function mount(path = '/news') {
   </Route></Routes></MemoryRouter>)
 }
 
-const sections = [['主卷', '/'], ['动态', '/news'], ['活动', '/events'], ['影卷', '/gallery'], ['作品', '/music'], ['视频', '/videos']]
+const sections = [['主卷', '/'], ['动态', '/news'], ['影卷', '/gallery'], ['作品', '/music'], ['视频', '/videos']]
 
 it.each(sections)('顶部导航 %s 跨页时在目标内容渲染后回顶，重复点击也能回顶', (name, path) => {
   mount(path === '/news' ? '/events' : '/news')
@@ -77,7 +77,7 @@ it('标签筛选、锚点、初始加载和浏览器前进后退不强制回顶'
 it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('%s 点击导航不会滚动或切换当前页面', (modifier) => {
   mount('/events')
   const nav = within(screen.getByRole('navigation', { name: '主导航' }))
-  fireEvent.click(nav.getByRole('link', { name: '活动', exact: true }), { [modifier]: true })
+  fireEvent.click(nav.getByRole('link', { name: '动态', exact: true }), { [modifier]: true })
   fireEvent.click(nav.getByRole('link', { name: '作品', exact: true }), { [modifier]: true })
   expect(window.scrollTo).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('/events')

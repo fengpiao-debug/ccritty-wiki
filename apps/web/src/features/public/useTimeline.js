@@ -9,7 +9,8 @@ export function useTimeline(type) {
   const [query, setQuery] = useState('')
   const [sortOrder, setSortOrder] = useState('desc')
   const [params, setParams] = useSearchParams()
-  const selectedTag = params.get('tag') || ''
+  const tagKey = type === 'events' ? 'eventTag' : 'tag'
+  const selectedTag = params.get(tagKey) || ''
   const selectedKind = type === 'news' ? normalizeNewsKind(params.get('kind')) : ''
   const setFilter = (name, value) => setParams((current) => {
     const next = new URLSearchParams(current)
@@ -66,7 +67,7 @@ export function useTimeline(type) {
   const entries = current ? page.entries : []
   return {
     query, setQuery, sortOrder, setSortOrder, selectedTag, selectedKind,
-    setSelectedTag: (tag) => setFilter('tag', tag),
+    setSelectedTag: (tag) => setFilter(tagKey, tag),
     setSelectedKind: (kind) => setFilter('kind', kind),
     entries, total: current ? page.total : 0, tags: page.tags, kinds: page.kinds,
     loading: !current || (page.loading && entries.length === 0),

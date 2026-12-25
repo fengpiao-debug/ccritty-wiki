@@ -1,9 +1,15 @@
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { normalizeTags } from '@artist-wiki/content-types'
 import { SearchHighlight } from '../../components/SearchHighlight'
 
 export function TimelineTools({ label, placeholder, query, setQuery, sortOrder, setSortOrder, tags, selectedTag, setSelectedTag, children }) {
+  const [params] = useSearchParams()
+  const related = new URLSearchParams(params)
+  const isNews = label === '动态'
+  related.set(isNews ? 'eventTag' : 'tag', selectedTag)
+  if (isNews) related.set('view', 'events')
+  else related.delete('view')
   const newestFirst = sortOrder === 'desc'
   const SortIcon = newestFirst ? ArrowDown : ArrowUp
   return <div className="timeline-controls">
@@ -25,7 +31,7 @@ export function TimelineTools({ label, placeholder, query, setQuery, sortOrder, 
       <span>标签</span>
       <button type="button" aria-pressed={!selectedTag} onClick={() => setSelectedTag('')}>全部标签</button>
       {[...new Set([...tags, ...(selectedTag ? [selectedTag] : [])])].map((tag) => <button type="button" key={tag} aria-pressed={selectedTag === tag} onClick={() => setSelectedTag(tag)}>{tag}</button>)}
-      {selectedTag && <Link className="timeline-related" to={{ pathname: label === '动态' ? '/events' : '/news', search: `?${new URLSearchParams({ tag: selectedTag })}` }}>查看同标签{label === '动态' ? '活动' : '动态'} →</Link>}
+      {selectedTag && <Link className="timeline-related" to={{ pathname: '/news', search: related.toString() }}>查看同标签{label === '动态' ? '活动' : '动态'} →</Link>}
     </div>}
   </div>
 }

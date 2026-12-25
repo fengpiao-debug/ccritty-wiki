@@ -28,7 +28,7 @@ function mount(path = '/') {
 }
 const links = [
   ['CRITTY · 音乐档案', '/'], ['音乐作品', '/music'], ['近期动态', '/news'],
-  ['活动行程', '/events'], ['影像记录', '/gallery'], ['视频作品', '/videos'], ['了解更多', '/about'],
+  ['活动行程', '/news?view=events'], ['影像记录', '/gallery'], ['视频作品', '/videos'], ['了解更多', '/about'],
 ]
 
 it('版权起始年份固定，结束年份随浏览器年份更新，只有公安备案带图标', () => {

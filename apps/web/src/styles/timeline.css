@@ -1,0 +1,69 @@
+.timeline-page { isolation: isolate; padding: 44px 3% 72px; }
+.timeline-tree {
+  position: absolute;
+  inset: 0 0 60px;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/timeline-canopy.webp') center top / min(850px, 100% - 248px) 255px no-repeat;
+  mask-image: linear-gradient(transparent, black 30px, black calc(100% - 120px), transparent);
+}
+.timeline-tree::after {
+  content: "";
+  position: absolute;
+  inset: 254px 0 0;
+  background: url('/timeline-trunk.webp') center top / 144px 920px repeat-y;
+}
+.timeline-page .page-heading { border: 0; padding: 0; margin-bottom: 54px; }
+.timeline-page .page-heading h1 { font-size: 48px; }
+.timeline-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(90px, 11vw, 154px); }
+.timeline-title, .timeline-switch button { display: flex; align-items: center; gap: 10px; }
+.timeline-title { margin: 0 0 18px; font-size: 25px; font-weight: 600; letter-spacing: .05em; }
+.timeline-title svg { color: var(--red-deep); stroke-width: 1.5; }
+.timeline-page .timeline-tools { gap: 10px; padding: 0; flex-wrap: nowrap; }
+.timeline-page .album-search { order: -1; flex: 1; min-width: 0; padding: 5px 10px; background: rgb(255 253 247 / 70%); }
+.timeline-page .timeline-sort-toggle { min-width: 80px; padding: 8px 10px; }
+.timeline-controls .timeline-tag-filter { padding-top: 12px; gap: 6px; }
+.timeline-page .timeline-results { margin: 14px 0 18px; color: #766c5d; }
+.news-timeline { padding: 0; margin: 0; list-style: none; }
+.news-timeline-item { display: flex; gap: 20px; align-items: flex-start; padding: 22px 0; border-top: 1px solid var(--line); }
+.news-cover { flex: 0 0 25%; aspect-ratio: 1; overflow: hidden; border-radius: 5px; }
+.news-cover img { width: 100%; height: 100%; object-fit: cover; }
+.news-entry { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.news-topline { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; color: #706858; font: 12px/1.6 ui-sans-serif, sans-serif; }
+.release-heading { display: flex; align-items: center; gap: 6px; margin: 10px 0; }
+.release-heading h2 { font-size: clamp(18px, 1.6vw, 23px); font-weight: 600; }
+.release-heading .play-circle { flex: none; width: 32px; height: 32px; margin-left: auto; }
+.release-heading .play-circle:hover { color: var(--paper-light); background: var(--red-deep); }
+.timeline-page details { margin-top: 9px; }
+.timeline-page summary { cursor: pointer; font: 13px/1.7 ui-sans-serif, sans-serif; color: var(--red-deep); }
+.timeline-page .markdown-body { margin-top: 10px; font-size: 14px; line-height: 1.85; }
+.timeline-page .markdown-body :is(img, video) { max-width: 100%; }
+.timeline-page .markdown-body :is(pre, table) { display: block; overflow-x: auto; }
+.news-entry .source-link { margin-top: 10px; }
+.event-timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 18px; align-items: start; }
+.timeline-switch { display: none; }
+@media (min-width: 801px) and (max-width: 1000px) {
+  .timeline-page { padding-inline: 0; }
+  .timeline-tree::after { background-size: 100px 850px; }
+  .news-timeline-item { gap: 12px; }
+  .event-timeline { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  .timeline-page { padding: 36px 0 50px; }
+  .timeline-page .page-heading { margin-bottom: 30px; }
+  .timeline-page .page-heading h1 { font-size: 38px; }
+  .timeline-tree { background-size: 540px 174px; background-position: left 78px top; height: 175px; mask-image: linear-gradient(transparent, black 22%, black 55%, transparent); }
+  .timeline-tree::after { display: none; }
+  .timeline-columns { display: block; }
+  .timeline-switch { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .timeline-switch button { padding: 10px 0; font-size: 18px; border-bottom: 2px solid transparent; }
+  .timeline-switch button[aria-pressed=true] { border-color: var(--red); color: var(--red-deep); font-weight: 600; }
+  .timeline-title, [data-view=songs] .show-column, [data-view=events] .song-column { display: none; }
+  .news-timeline-item { gap: 14px; padding: 16px 0; }
+  .news-cover { flex-basis: 29%; }
+  .event-timeline { gap: 24px 14px; }
+}
+@media (max-width: 520px) {
+  .event-timeline { grid-template-columns: 1fr; }
+  .timeline-page .timeline-sort-toggle { min-width: 70px; }
+}

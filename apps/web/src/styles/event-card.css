@@ -1,0 +1,49 @@
+.show-card { min-width: 0; overflow-wrap: anywhere; }
+.show-poster { position: relative; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: var(--paper-deep); }
+.show-poster .show-image, .show-poster img { display: block; width: 100%; height: 100%; }
+.show-poster img { object-fit: cover; object-position: 50% 36%; transition: transform .35s ease; }
+.show-poster .show-image:hover img { transform: scale(1.045); }
+.show-poster:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
+.show-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  background: linear-gradient(125deg, #3a4946, #63746a);
+  color: var(--paper-light);
+  font: 20px/1.4 "Noto Serif SC", "STSong", serif;
+  letter-spacing: .15em;
+}
+.show-status {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgb(28 28 27 / 80%);
+  color: white;
+  font: 12px/1.5 ui-sans-serif, sans-serif;
+  pointer-events: none;
+}
+.show-status[data-status="upcoming"] { background: #28675a; }
+.show-status[data-status="pending"] { background: #815d21; }
+.show-status:is([data-status="cancelled"], [data-status="deleted"]) { background: var(--red-deep); }
+.show-card h2 { margin: 10px 0 7px; font-size: 16px; font-weight: 600; line-height: 1.55; }
+.show-meta { display: flex; gap: 6px; margin-top: 4px; color: #645e53; font: 12px/1.65 ui-sans-serif, sans-serif; }
+.show-meta svg { flex: none; margin-top: 3px; }
+.show-notice { margin: 8px 0; color: #805416; font: 12px/1.8 ui-sans-serif, sans-serif; }
+.show-card .timeline-tags { margin: 10px 0; }
+.show-card .source-link { margin-top: 10px; }
+.cms-shows { padding: 0 22px 24px; }
+.cms-show-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); gap: 28px 18px; margin-top: 18px; }
+.cms-show-grid .show-card { display: flex; flex-direction: column; }
+.cms-show-grid .show-poster { width: 100%; }
+.cms-show-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; margin-top: auto; color: var(--muted); font-size: 11px; }
+@media (max-width: 600px) {
+  .cms-shows { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-poster .show-image:hover img { transform: none; }
+}

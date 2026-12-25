@@ -15,7 +15,7 @@ it('9 场活动中 7 场已结束、2 场待官宣时，首页未来活动显示
     { id: 'pending-two', status: 'pending', startsAt: '' },
   ]
   render(<MemoryRouter><HomePage /></MemoryRouter>)
-  expect(screen.getByRole('link', { name: /^2\s*未来活动$/ }).getAttribute('href')).toBe('/events')
+  expect(screen.getByRole('link', { name: /^2\s*未来活动$/ }).getAttribute('href')).toBe('/news?view=events')
   expect(fixture.content.events).toHaveLength(9)
 })
 

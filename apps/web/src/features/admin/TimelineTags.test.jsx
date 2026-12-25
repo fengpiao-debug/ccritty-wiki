@@ -23,6 +23,20 @@ async function edit(type, item = {}) {
   return { input, onSaved }
 }
 
+it('演出日期可单独保存，填写时刻后按本地时间保存', async () => {
+  const { onSaved } = await edit('event', { startsAt: '2026-11-01' })
+  const date = screen.getByLabelText(/演出日期/)
+  const clock = screen.getByLabelText(/开始时间/)
+  expect(date.value).toBe('2026-11-01')
+  expect(clock.value).toBe('')
+  fireEvent.change(clock, { target: { value: '19:30' } })
+  fireEvent.change(date, { target: { value: '2026-11-02' } })
+  expect(clock.value).toBe('19:30')
+  fireEvent.click(screen.getByRole('button', { name: '保存并生成版本' }))
+  await waitFor(() => expect(onSaved).toHaveBeenCalled())
+  expect(contentApi.saveContent).toHaveBeenCalledWith('event', 'event-1', expect.objectContaining({ startsAt: new Date('2026-11-02T19:30').toISOString() }))
+})
+
 it('活动可保存为待官宣且日期允许留空，标签与其他信息保留', async () => {
   const { onSaved } = await edit('event', { city: '杭州', tags: ['演出'], startsAt: '' })
   const status = screen.getByRole('combobox', { name: '活动状态' })
