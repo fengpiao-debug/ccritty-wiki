@@ -6,6 +6,8 @@ import { contentApi } from '../../lib/api'
 const actionLabels = {
   'auth.login': '登录后台',
   'settings.save': '保存网站设置',
+  'activity.save': '保存活动',
+  'activity.delete': '删除活动',
   'user.create': '创建账号',
   'user.update': '修改账号权限',
   'user.delete': '删除账号',
@@ -20,7 +22,8 @@ const targetLabels = {
   user: '账号',
   profile: '歌手简介',
   news: '动态',
-  event: '活动',
+  event: '演出',
+  activity: '活动',
   photo: '照片',
   song: '歌曲',
   video: '视频',

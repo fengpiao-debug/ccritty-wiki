@@ -36,6 +36,7 @@ export const contentApi = {
   getSiteSettings: () => apiRequest('/site-settings'),
   getAdminSiteSettings: () => apiRequest('/admin/site-settings'),
   saveSiteSettings: (body) => apiRequest('/admin/site-settings', { method: 'PUT', body: JSON.stringify(body) }),
+  saveAboutSettings: (body) => apiRequest('/admin/about', { method: 'PUT', body: JSON.stringify(body) }),
   login: (body) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   me: () => apiRequest('/auth/me'),
   getAdminContent: ({ audioSizes = false } = {}) => apiRequest(audioSizes ? '/admin/content?include=audioSizes' : '/admin/content'),

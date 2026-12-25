@@ -28,6 +28,7 @@
 .cms-brand > span { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 8px; background: #227365; color: #fff; }
 .cms-brand small { display: block; font-size: 11px; font-weight: 400; color: #8a939c; margin-top: 2px; }
 .cms-nav-caption { margin: 30px 14px 12px; font-size: 11px; color: #98a1aa; }
+.cms-sidebar nav { overflow-y: auto; }
 .cms-nav-item { display: flex; align-items: center; gap: 11px; padding: 11px 14px; margin-bottom: 5px; border-radius: 5px; color: #68727d; }
 .cms-nav-item:hover { background: #f5f7fa; }
 .cms-nav-item.active { color: #2366cb; background: #eaf2fe; font-weight: 600; }

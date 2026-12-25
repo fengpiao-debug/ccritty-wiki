@@ -12,7 +12,12 @@ async function setup(t) {
   const app = express()
   app.use(express.json({ strict: false }))
   app.use((req, _res, next) => {
-    if (req.headers['x-test-role']) req.actor = { username: 'test', role: req.headers['x-test-role'], permissions: ['user.manage', 'text.write'] }
+    const role = req.headers['x-test-role']
+    if (role) {
+      const permissions = role === 'reader' ? ['text.read'] : ['user.manage', 'text.write']
+      if (role === 'imageEditor') permissions.push('image.write')
+      req.actor = { username: 'test', role: role === 'admin' ? 'admin' : 'editor', permissions }
+    }
     next()
   })
   app.use('/api', createSiteSettingsRouter({
@@ -84,6 +89,22 @@ test('anonymous users and editors cannot access admin settings, including forged
   }
   assert.equal((await (await request('/site-settings')).json()).settings.icpNumber, '')
   assert.equal(entries.length, 0)
+})
+
+test('关于页面独立保存，文字编辑权限限定正文，二维码需额外图片编辑权限', async (t) => {
+  const { request, entries } = await setup(t)
+  const text = { aboutTitle: '关于后援会', aboutMarkdown: '## 关于我们\n\n正文', aboutWeiboUrl: 'https://weibo.com/example' }
+  const qr = { aboutQrCodeUrl: '/uploads/images/qr.png' }
+  for (const role of [undefined, 'reader']) {
+    assert.equal((await request('/admin/about', role, text)).status, 403)
+  }
+  assert.equal((await request('/admin/about', 'editor', text)).status, 200)
+  assert.equal((await request('/admin/about', 'editor', qr)).status, 403)
+  assert.equal((await request('/admin/about', 'imageEditor', qr)).status, 200)
+  assert.equal((await request('/admin/about', 'imageEditor', { siteTitle: '改名', aboutTitle: '覆盖' })).status, 403)
+  assert.equal((await request('/admin/about', 'editor', { aboutWeiboUrl: 'invalid' })).status, 400)
+  assert.deepEqual((await (await request('/site-settings')).json()).settings, { ...DEFAULT_SITE_SETTINGS, ...text, ...qr })
+  assert.equal(entries.length, 2)
 })
 
 test('branding settings round trip through public and admin APIs and can be cleared independently', async (t) => {

@@ -50,7 +50,7 @@ export function ContentUploads({ type, disabled, onPatch, onBusyChange }) {
   }
   if (!['song', 'video'].includes(type) && auth.can('image.write')) {
     const field = type === 'photo' ? 'url' : type === 'profile' ? 'heroImage' : 'cover'
-    slots.push(<UploadDropzone key="image" {...common} category="image" label={type === 'photo' ? '拖拽照片文件' : type === 'event' ? '拖拽活动海报（建议 16:9）' : '拖拽封面图片'} onUploaded={(result) => onPatch({ [field]: result.url })} />)
+    slots.push(<UploadDropzone key="image" {...common} category="image" label={type === 'photo' ? '拖拽照片文件' : type === 'event' ? '拖拽演出海报（建议 16:9）' : '拖拽封面图片'} onUploaded={(result) => onPatch({ [field]: result.url })} />)
   }
   return slots.length ? <section className="cms-content-uploads">{slots}</section> : null
 }

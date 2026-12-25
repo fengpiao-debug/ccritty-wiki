@@ -8,7 +8,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { Markdown } from './Markdown'
 import { useContent } from './useContent'
 import { VideoPlayer } from './VideoPage'
-import { eventTracks } from './eventTracks'
+import { eventTracks, splitSetlist } from './eventTracks'
 import '../../styles/event-detail.css'
 
 function Performance({ event }) {
@@ -51,17 +51,35 @@ function linkedVideo(video) {
   } catch { return null }
 }
 
+function TrackList({ tracks }) {
+  const player = usePlayer()
+  const queue = tracks.map((track) => track.song).filter((song) => song?.audioUrl)
+  return <ol className="performance-tracks">{tracks.map(({ title, song }, index) => <li key={index}>
+    {song?.audioUrl ? <button type="button" aria-label={'播放 ' + title} onClick={() => player.playSongs(queue, song.id)}>
+      <span>{title}</span><span className="play-circle"><Play size={15} /></span>
+    </button> : <div><span>{title}</span><small>暂无音源</small></div>}
+  </li>)}</ol>
+}
+
+function Details({ event, songs }) {
+  const { before, tracks, after } = splitSetlist(event.markdown || '', songs)
+  const playlist = tracks.length ? tracks : eventTracks(event, songs)
+  if (!before && !playlist.length) return <p className="empty-copy">暂无更多演出详情。</p>
+  return <section className="performance-details">
+    {before && <Markdown>{before}</Markdown>}
+    {!!playlist.length && <TrackList tracks={playlist} />}
+    {after && <Markdown>{after}</Markdown>}
+  </section>
+}
+
 function Media({ event, content }) {
   const player = usePlayer()
   const [video, setVideo] = useState(null)
   const tracks = eventTracks(event, content.songs)
-  const queue = tracks.map((track) => track.song).filter((song) => song?.audioUrl)
   const videos = (event.videoIds || []).map((id) => linkedVideo(content.videos.find((item) => item.id === id))).filter(Boolean)
   if (!tracks.length && !videos.length) return <p className="empty-copy">暂无演出歌曲或视频。</p>
   return <div className="performance-media">
-    {!!tracks.length && <section><h2>演出歌曲</h2><ol>{tracks.map(({ title, song }, index) => <li key={index}>
-      <span>{title}</span>{song?.audioUrl ? <button type="button" className="play-circle" aria-label={'播放 ' + title} onClick={() => player.playSongs(queue, song.id)}><Play size={16} /></button> : <small>暂无音源</small>}
-    </li>)}</ol></section>}
+    {!!tracks.length && <section><h2>演出歌曲</h2><TrackList tracks={tracks} /></section>}
     {!!videos.length && <section><h2>演出视频</h2>{videos.map((item) => <div className="performance-video" key={item.id}>
       <span>{item.title}</span><button type="button" className="text-link" onClick={() => {
         if (player.state.isPlaying) player.toggle()
@@ -96,7 +114,7 @@ export default function EventDetailPage() {
       <Performance event={event} />
       <div className="performance-tabs" role="group" aria-label="演出栏目">{Object.entries(sections).map(([key, label]) =>
         <button type="button" key={key} aria-pressed={section === key} onClick={() => setParams(key === 'details' ? {} : { section: key }, { replace: true })}>{label}</button>)}</div>
-      {section === 'details' && (event.markdown ? <Markdown>{event.markdown}</Markdown> : <p className="empty-copy">暂无更多演出详情。</p>)}
+      {section === 'details' && <Details event={event} songs={content.songs} />}
       {section === 'photos' && <Photos event={event} albums={content.photos} />}
       {section === 'media' && <Media event={event} content={content} />}
     </>}

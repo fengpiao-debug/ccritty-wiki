@@ -39,7 +39,7 @@ it('演出日期可单独保存，填写时刻后按本地时间保存', async (
 
 it('活动可保存为待官宣且日期允许留空，标签与其他信息保留', async () => {
   const { onSaved } = await edit('event', { city: '杭州', tags: ['演出'], startsAt: '' })
-  const status = screen.getByRole('combobox', { name: '活动状态' })
+  const status = screen.getByRole('combobox', { name: '演出状态' })
   expect(status.value).toBe('')
   fireEvent.change(status, { target: { value: 'pending' } })
   fireEvent.click(screen.getByRole('button', { name: '保存并生成版本' }))
@@ -49,7 +49,7 @@ it('活动可保存为待官宣且日期允许留空，标签与其他信息保�
 
 it('重新编辑待官宣活动可改为即将到来并保存，保留拟定时间', async () => {
   const { onSaved } = await edit('event', { status: 'pending', startsAt: '2026-11-01T19:30:00+08:00' })
-  const status = screen.getByRole('combobox', { name: '活动状态' })
+  const status = screen.getByRole('combobox', { name: '演出状态' })
   expect(status.value).toBe('pending')
   fireEvent.change(status, { target: { value: 'upcoming' } })
   fireEvent.click(screen.getByRole('button', { name: '保存并生成版本' }))
@@ -59,7 +59,7 @@ it('重新编辑待官宣活动可改为即将到来并保存，保留拟定时�
 
 it.each(['pending', '旧活动状态', ''])('只读活动正确回显状态 %s 并禁止修改', (status) => {
   render(<ContentFields type="event" value={{ status }} disabled />)
-  const field = screen.getByRole('combobox', { name: '活动状态' })
+  const field = screen.getByRole('combobox', { name: '演出状态' })
   if (status === '旧活动状态') {
     expect(field.value).toBe('__custom__')
     const custom = screen.getByRole('textbox', { name: '自定义状态' })
@@ -161,7 +161,7 @@ it('中文输入法确认回车不提前添加标签', async () => {
 
 it('只读历史版本兼容旧类型字段，输入和删除均禁用', () => {
   render(<ContentFields type="event" value={{ category: '拼盘演出', tags: ['国风'] }} disabled />)
-  expect(screen.getByRole('textbox', { name: /活动标签/ }).disabled).toBe(true)
+  expect(screen.getByRole('textbox', { name: /演出标签/ }).disabled).toBe(true)
   expect(screen.getByRole('button', { name: '删除标签：拼盘演出' }).disabled).toBe(true)
   expect(screen.getByRole('button', { name: '删除标签：国风' }).disabled).toBe(true)
   expect(screen.getByRole('button', { name: '添加标签' }).disabled).toBe(true)

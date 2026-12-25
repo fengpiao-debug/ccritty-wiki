@@ -56,7 +56,7 @@ it.each(adminModules.filter((module) => !['profile', 'event'].includes(module.ty
   expect(records.map((item) => item.id)).toEqual(['older', 'missing', 'newer', 'invalid', 'tie'])
 })
 
-it('活动卡片可切换更新时间顺序，按城市搜索并保留只读权限', async () => {
+it('演出卡片可切换更新时间顺序，按城市搜索并保留只读权限', async () => {
   const events = records.map((item, index) => ({ ...item, city: index === 0 ? '杭州' : '南京' }))
   contentApi.getAdminContent.mockResolvedValue({ events })
   render(<ContentManagementPage module={adminModules.find((module) => module.type === 'event')} />)
@@ -68,7 +68,7 @@ it('活动卡片可切换更新时间顺序，按城市搜索并保留只读权�
   fireEvent.change(screen.getByLabelText('搜索内容'), { target: { value: '杭州' } })
   expect(titles()).toEqual(['较早更新'])
   expect(screen.getByRole('button', { name: '查看 较早更新' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '新增活动' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '新增演出' })).toBeNull()
 })
 
 it('排序可组合搜索、分类、删除状态，刷新数据后保持顺序', async () => {

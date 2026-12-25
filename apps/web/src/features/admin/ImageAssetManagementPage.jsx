@@ -7,7 +7,7 @@ import { UploadDropzone } from './UploadDropzone'
 import { FileSizeBadge } from './FileSizeBadge'
 import { Link } from 'react-router-dom'
 
-const contentTypeLabels = { profile: '歌手简介', news: '动态', event: '活动', photo: '照片', song: '歌曲', video: '视频' }
+const contentTypeLabels = { profile: '歌手简介', news: '动态', event: '演出', photo: '照片', song: '歌曲', video: '视频' }
 
 function ImageAssetRow({ asset, editable, onSaved, onError }) {
   const [url, setUrl] = useState(asset.url)

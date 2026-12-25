@@ -79,7 +79,7 @@ export function ContentEditorDialog({ item, module, eventMedia, canWrite, onClos
   }
   const pending = busy || uploadCount > 0
   const creatingEvent = locked && module.type === 'event' && !item.createdAt && !item.title
-  return <AdminDialog title={creatingEvent ? '新增活动' : `${locked ? '编辑' : '查看'} · ${module.label}`} onClose={onClose} busy={pending} wide>
+  return <AdminDialog title={creatingEvent ? '新增演出' : `${locked ? '编辑' : '查看'} · ${module.label}`} onClose={onClose} busy={pending} wide>
     <form onSubmit={save}><div className="cms-dialog-body">
       {loading && <p role="status">正在申请编辑锁…</p>}
       {error && <p className="cms-alert error" role="alert">{error}</p>}

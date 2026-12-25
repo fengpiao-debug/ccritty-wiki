@@ -80,7 +80,7 @@ describe('后台职责与交互', () => {
     expect(contentApi.saveSiteSettings).toHaveBeenCalledWith({ aboutMarkdown: '## 新的介绍' })
     await waitFor(() => expect(document.title).toBe('另一个窗口更新的站点'))
     view.unmount()
-    fixture.user = editor
+    fixture.user = { ...editor, permissions: ['text.read'] }
     mount('/admin/about')
     await screen.findByRole('heading', { name: '歌手简介' })
     expect(screen.queryByRole('link', { name: '关于本站' })).toBeNull()
@@ -92,7 +92,7 @@ describe('后台职责与交互', () => {
     await screen.findByText('文字编辑')
     expect(contentApi.getAdminContent).not.toHaveBeenCalled()
     const nav = screen.getByRole('navigation', { name: '后台导航' })
-    expect(within(nav).queryByRole('link', { name: '动态管理' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: '歌曲管理' })).toBeNull()
     expect(within(nav).getByRole('link', { name: '账号与权限' })).toBeTruthy()
   })
   it('管理员手动输入内容路径也回到账号管理', async () => {
@@ -113,7 +113,10 @@ describe('后台职责与交互', () => {
     expect(await screen.findByRole('heading', { name: '歌手简介', exact: true })).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: '后台导航' })
     expect(within(nav).queryByRole('link', { name: '账号与权限' })).toBeNull()
-    expect(within(nav).queryByRole('link', { name: '歌曲管理' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: '曲库管理' })).toBeNull()
+    for (const [name, path] of [['歌曲管理', 'content/news'], ['演出管理', 'content/event'], ['活动管理', 'activities'], ['关于本站', 'about']]) {
+      expect(within(nav).getByRole('link', { name }).getAttribute('href')).toBe(`/admin/${path}`)
+    }
     expect(contentApi.users).not.toHaveBeenCalled()
   })
   it('无权限编辑者进入待授权页', async () => {

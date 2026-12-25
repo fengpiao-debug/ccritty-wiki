@@ -1,4 +1,4 @@
-// 动态、活动共用的多标签编辑器；待输入文字由表单保存逻辑一并提交。
+// 动态、演出共用的多标签编辑器；待输入文字由表单保存逻辑一并提交。
 import { useId } from 'react'
 import { Plus, X } from 'lucide-react'
 import { normalizeTags, validateTags } from '@artist-wiki/content-types'

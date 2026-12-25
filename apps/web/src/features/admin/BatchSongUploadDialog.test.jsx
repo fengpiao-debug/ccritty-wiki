@@ -82,7 +82,7 @@ it('rejects blank titles and lets the user remove unwanted songs before saving',
 
 it.each([true, false])('only music writers see the batch entry (write=%s)', async (write) => {
   access.write = write
-  render(<ContentManagementPage module={{ type: 'song', key: 'songs', scope: 'music', label: '歌曲管理' }} />)
+  render(<ContentManagementPage module={{ type: 'song', key: 'songs', scope: 'music', label: '曲库管理' }} />)
   await screen.findByText('暂无匹配的内容')
   const button = screen.queryByRole('button', { name: '批量上传歌曲' })
   if (write) {

@@ -31,7 +31,7 @@ export function TimelineTools({ label, placeholder, query, setQuery, sortOrder, 
       <span>标签</span>
       <button type="button" aria-pressed={!selectedTag} onClick={() => setSelectedTag('')}>全部标签</button>
       {[...new Set([...tags, ...(selectedTag ? [selectedTag] : [])])].map((tag) => <button type="button" key={tag} aria-pressed={selectedTag === tag} onClick={() => setSelectedTag(tag)}>{tag}</button>)}
-      {selectedTag && <Link className="timeline-related" to={{ pathname: '/news', search: related.toString() }}>查看同标签{label === '动态' ? '活动' : '动态'} →</Link>}
+      {selectedTag && <Link className="timeline-related" to={{ pathname: '/news', search: related.toString() }}>查看同标签{label === '动态' ? '演出' : '动态'} →</Link>}
     </div>}
   </div>
 }

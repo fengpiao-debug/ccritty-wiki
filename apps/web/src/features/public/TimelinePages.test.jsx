@@ -8,6 +8,8 @@ import { publicTimelinePage } from '../../../../server/src/services/publicTimeli
 
 const fixture = vi.hoisted(() => ({ content: { news: [], events: [] }, loading: false }))
 const api = vi.hoisted(() => ({ getTimeline: vi.fn() }))
+const playSongs = vi.hoisted(() => vi.fn())
+vi.mock('../player/PlayerContext', () => ({ usePlayer: () => ({ playSongs }) }))
 vi.mock('../../lib/api', () => ({ contentApi: api }))
 beforeEach(() => {
   fixture.content = { news: [], events: [] }; fixture.loading = false; fixture.resolve = null
@@ -19,7 +21,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function () { this.removeAttribute('open') } })
 })
 afterEach(() => { cleanup(); delete HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.close })
-const settled = () => waitFor(() => expect(screen.queryAllByText(/^正在加载(?:动态|活动)…$/)).toHaveLength(0))
+const settled = () => waitFor(() => expect(screen.queryAllByText(/^正在加载(?:动态|演出)…$/)).toHaveLength(0))
 const render = async (ui, path = '/') => {
   const view = renderView(ui, { wrapper: ({ children }) => <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter> })
   if (fixture.loading) await waitFor(() => expect(fixture.resolve).toBeTypeOf('function'))
@@ -39,6 +41,17 @@ it('动态按新到旧排列，无日期项放最后，并保留来源和原始�
   expect(fixture.content.news.map((item) => item.id)).toEqual(['old', 'unknown', 'new'])
   expect(screen.getByText('日期待定')).toBeTruthy()
   expect(screen.getByRole('link', { name: '查看来源' }).getAttribute('href')).toBe('https://example.com/news')
+})
+
+it('歌曲动态的播放按钮从曲库首个匹配的版本开始播放', async () => {
+  fixture.content.news = [{ id: 'release', title: '《烟雨旧谣》' }]
+  const songs = [
+    { id: 'first', title: '烟雨旧谣（剑网三·七秀同人曲）', audioUrl: '/first.mp3' },
+    { id: 'second', title: '烟雨旧谣', audioUrl: '/second.mp3' },
+  ]
+  await render(<NewsPage songs={songs} />)
+  fireEvent.click(screen.getByRole('button', { name: /播放 烟雨旧谣/ }))
+  expect(playSongs).toHaveBeenCalledWith(songs, 'first')
 })
 
 it('空动态列表区分加载中和暂无内容', async () => {
@@ -74,7 +87,7 @@ it('活动封面读取已保存地址，无封面项不产生空图片且保留�
 
 const timelines = [
   { label: '动态', key: 'news', dateField: 'publishedAt', Page: NewsPage, unit: '条' },
-  { label: '活动', key: 'events', dateField: 'startsAt', Page: EventsPage, unit: '场' },
+  { label: '演出', key: 'events', dateField: 'startsAt', Page: EventsPage, unit: '场' },
 ]
 const titles = () => screen.getAllByRole('heading', { level: 2 }).map((node) => node.textContent)
 
@@ -142,7 +155,7 @@ it('待官宣场次可组合状态搜索与标签筛选，官宣后恢复日期�
   expect(titles()).toEqual(['杭州拟定演出'])
   expect(screen.getByText('待官宣', { selector: 'mark' })).toBeTruthy()
   fixture.content.events = fixture.content.events.map((event) => event.id === 'pending' ? { ...event, status: 'upcoming' } : event)
-  await clickAndWait(screen.getByRole('button', { name: '清空活动搜索' }))
+  await clickAndWait(screen.getByRole('button', { name: '清空演出搜索' }))
   expect(titles()).toEqual(['南京官宣演出', '杭州拟定演出'])
   expect(screen.queryByText(/审批已通过/)).toBeNull()
   expect(screen.queryByText(/拟定日期：/)).toBeNull()
@@ -295,11 +308,11 @@ it('标签链接可跨动态和活动跳转并保留筛选', async () => {
   await render(<><NewsPage /><EventsPage /></>, '/news?tag=' + encodeURIComponent('音乐会 & 现场'))
   await screen.findByText('无关活动')
   expect(screen.getByText('动态一')).toBeTruthy()
-  fireEvent.click(screen.getByRole('link', { name: '查看同标签活动 →' }))
+  fireEvent.click(screen.getByRole('link', { name: '查看同标签演出 →' }))
   await waitFor(() => expect(titles()).toEqual(['动态一', '活动一']))
   expect(screen.getByRole('link', { name: '查看同标签动态 →' }).getAttribute('href')).toContain('/news?tag=')
   await clickAndWait(within(screen.getByRole('group', { name: '动态标签筛选' })).getByText('全部标签'))
-  expect(screen.getByRole('group', { name: '活动标签筛选' })).toBeTruthy()
+  expect(screen.getByRole('group', { name: '演出标签筛选' })).toBeTruthy()
   expect(titles()).toEqual(['动态一', '活动一'])
 })
 
@@ -387,7 +400,7 @@ it('活动可按城市、场地、分类、曲目及日期搜索', async () => {
     { id: 'other', title: '其他活动', city: '杭州', startsAt: '2026-01-01' },
   ]
   await render(<EventsPage />)
-  const input = screen.getByRole('searchbox', { name: '搜索活动' })
+  const input = screen.getByRole('searchbox', { name: '搜索演出' })
   for (const query of ['南京', '太阳宫', '拼盘演出', '宿命', '2025-09-14', '2025/09/14', '南京 宿命']) {
     await changeAndWait(input, { target: { value: query } })
     expect(titles()).toEqual(['良辰音乐会'])
@@ -397,12 +410,12 @@ it('活动可按城市、场地、分类、曲目及日期搜索', async () => {
 it('空活动列表区分加载中和暂无内容', async () => {
   fixture.loading = true
   const view = await render(<EventsPage />)
-  expect(screen.getByRole('status').textContent).toBe('正在加载活动…')
-  expect(screen.queryByText('暂无活动，新的行程将在这里记录。')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('正在加载演出…')
+  expect(screen.queryByText('暂无演出，新的行程将在这里记录。')).toBeNull()
   fixture.loading = false
   await act(async () => fixture.resolve())
   await settled()
-  expect(screen.getByText('暂无活动，新的行程将在这里记录。')).toBeTruthy()
+  expect(screen.getByText('暂无演出，新的行程将在这里记录。')).toBeTruthy()
 })
 
 async function clickAndWait(node) { fireEvent.click(node); await settled() }

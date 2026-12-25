@@ -11,7 +11,7 @@ vi.mock('../../lib/api', () => ({ contentApi: {
 } }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 
-const module = { type: 'event', key: 'events', scope: 'text', label: '活动管理' }
+const module = { type: 'event', key: 'events', scope: 'text', label: '演出管理' }
 const event = {
   id: 'event-1', title: '旧演出', markdown: '## 现场曲目\n- 第一首', performers: '嘉宾甲',
   images: [{ id: 'photo-1', url: '/uploads/images/a.png', description: '返场' }],
@@ -52,8 +52,8 @@ async function save() {
 }
 
 it('新增演出，可搜索、排序并保存关联歌曲和视频，排除已删除作品', async () => {
-  await openEditor('新增活动')
-  change('活动名称', '新演出')
+  await openEditor('新增演出')
+  change('演出名称', '新演出')
   change('参与人物', '嘉宾甲、嘉宾乙')
   change(/购票链接/, 'https://example.com/ticket')
   expect(screen.queryByRole('option', { name: '已删曲目' })).toBeNull()

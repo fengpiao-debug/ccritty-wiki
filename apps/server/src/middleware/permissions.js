@@ -9,9 +9,12 @@ export function hydrateUser(request, _response, next) {
   next()
 }
 
-export function requirePermission(permission) {
+export function requirePermission(...permissions) {
   return (request, response, next) => {
-    if (!can(permissionsForUser(request.actor), permission)) return response.status(403).json({ message: `缺少权限：${permission}` })
+    const granted = permissionsForUser(request.actor)
+    if (!permissions.some((permission) => can(granted, permission))) {
+      return response.status(403).json({ message: `缺少权限：${permissions.join(' 或 ')}` })
+    }
     next()
   }
 }

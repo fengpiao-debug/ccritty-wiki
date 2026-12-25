@@ -11,6 +11,7 @@ import { SiteSettingsProvider } from '../public/useSiteSettings'
 import { uploadFile } from './uploadApi'
 
 vi.mock('../../lib/api', () => ({ contentApi: { getSiteSettings: vi.fn(), getAdminSiteSettings: vi.fn(), saveSiteSettings: vi.fn() } }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ can: (permission) => permission === 'user.manage' }) }))
 vi.mock('./uploadApi', () => ({ uploadFile: vi.fn() }))
 vi.mock('./GuestbookWebhookSettings', () => ({ GuestbookWebhookSettings: () => null }))
 beforeEach(() => {

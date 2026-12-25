@@ -19,12 +19,25 @@ export function createActivityStore(pool) {
       ) CHARACTER SET ascii COLLATE ascii_bin`)
     },
     async list() {
-      const [rows] = await pool.query('SELECT definition FROM official_activities ORDER BY updated_at DESC, id')
+      const [rows] = await pool.query(`SELECT definition FROM official_activities
+        WHERE JSON_EXTRACT(definition, '$.deletedAt') IS NULL ORDER BY updated_at DESC, id`)
       return rows.map((row) => decode(row.definition))
     },
     async save(activity) {
       const data = JSON.stringify(activity)
-      await pool.query('INSERT INTO official_activities (id, definition) VALUES (?, ?) ON DUPLICATE KEY UPDATE definition = ?', [activity.id, data, data])
+      // 旧窗口再次保存时，保留已删除活动的标记和签到记录。
+      await pool.query(`INSERT INTO official_activities (id, definition) VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE definition = IF(JSON_EXTRACT(definition, '$.deletedAt') IS NULL, ?, definition)`,
+      [activity.id, data, data])
+      const [rows] = await pool.query(`SELECT id FROM official_activities
+        WHERE id = ? AND JSON_EXTRACT(definition, '$.deletedAt') IS NULL`, [activity.id])
+      return rows.length > 0
+    },
+    async remove(id) {
+      const [result] = await pool.query(`UPDATE official_activities
+        SET definition = JSON_SET(definition, '$.deletedAt', ?, '$.published', JSON_EXTRACT('false', '$'))
+        WHERE id = ? AND JSON_EXTRACT(definition, '$.deletedAt') IS NULL`, [new Date().toISOString(), id])
+      return result.affectedRows > 0
     },
     async progress(date, visitors) {
       if (visitors?.length === 0) return []
@@ -39,7 +52,7 @@ export function createActivityStore(pool) {
         await connection.beginTransaction()
         const [rows] = await connection.query('SELECT definition FROM official_activities WHERE id = ? LOCK IN SHARE MODE', [id])
         const item = rows.length && decode(rows[0].definition)
-        if (!item || !allowed(item)) {
+        if (!item || item.deletedAt || !allowed(item)) {
           await connection.rollback()
           return null
         }

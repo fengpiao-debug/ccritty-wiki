@@ -8,14 +8,7 @@ import { TimelineTools, TimelineTags } from './TimelineTools'
 import { TimelinePagination } from './TimelinePagination'
 import { SearchHighlight } from '../../components/SearchHighlight'
 import { ImagePreview } from '../../components/ImagePreview'
-
-function songForRelease(item, songs) {
-  const title = item.title?.trim().replace(/^《(.+)》$/, '$1')
-  if (!title) return undefined
-  const matches = songs.filter((song) => song.title?.trim() === title && song.audioUrl)
-  if (matches.length === 1) return matches[0]
-  return matches.find((song) => song.releasedAt && song.releasedAt === item.publishedAt)
-}
+import { songLookup } from './eventTracks'
 
 function ReleasePlayButton({ song, songs }) {
   const player = usePlayer()
@@ -26,6 +19,7 @@ function ReleasePlayButton({ song, songs }) {
 
 export function NewsPage({ songs = [] }) {
   const timeline = useTimeline('news')
+  const findSong = songLookup(songs)
   const { entries, total, loading, error, query, selectedTag, selectedKind, setSelectedKind } = timeline
   const kinds = [...new Set([...timeline.kinds, selectedKind].filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'zh-CN'))
@@ -43,7 +37,7 @@ export function NewsPage({ songs = [] }) {
       {!loading && !error && !entries.length && <p className="empty-copy">{selectedKind ? '没有找到匹配的动态，试试其他标识、标签或清空搜索。' : selectedTag ? '没有找到匹配的动态，试试其他标签或清空搜索。' : query.trim() ? '没有找到匹配的动态，试试其他关键词。' : '暂无动态，新的消息将在这里记录。'}</p>}
       <ol className="news-timeline" aria-label="动态时间线">
         {entries.map(({ item, timestamp, dateLabel }) => {
-          const song = songForRelease(item, songs)
+          const song = findSong(item.title)
           const cover = item.cover || song?.cover || song?.coverUrl
           const kind = normalizeNewsKind(item.newsKind)
           return <li className="news-timeline-item" key={item.id}>

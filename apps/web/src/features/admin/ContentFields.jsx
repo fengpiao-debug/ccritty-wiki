@@ -14,9 +14,9 @@ const fields = {
   profile: [['artistName', '歌手名称'], ['subtitle', '副标题'], ['biographyTitle', '首页简介标题', 'text', '锦书（留空使用默认标题）'], ['markdown', '简介（Markdown）', 'textarea']],
   news: [['title', '标题'], ['publishedAt', '日期', 'date'], ['newsKind', '动态标识', 'news-kind'], ['tags', '动态标签', 'tags'], ['sourceName', '来源名称'], ['sourceUrl', '来源链接'], ['markdown', '正文（Markdown）', 'textarea']],
   event: [
-    ['title', '活动名称'], ['status', '活动状态', 'event-status'], ['startsAt', '演出日期', 'event-start'],
+    ['title', '演出名称'], ['status', '演出状态', 'event-status'], ['startsAt', '演出日期', 'event-start'],
     ['city', '城市'], ['venue', '场地'], ['performers', '参与人物', 'text', '可填写多位演出嘉宾，用顿号分隔'],
-    ['tags', '活动标签', 'tags'], ['ticketUrl', '购票链接（选填）', 'url', 'https://…'],
+    ['tags', '演出标签', 'tags'], ['ticketUrl', '购票链接（选填）', 'url', 'https://…'],
     ['markdown', '演出详情（Markdown）', 'textarea'],
   ],
   photo: [['title', '照片名称'], ['url', '图片地址'], ['description', '照片说明', 'textarea']],

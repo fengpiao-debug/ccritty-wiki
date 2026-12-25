@@ -6,10 +6,18 @@ import { Markdown } from './Markdown'
 import '../../styles/activities.css'
 
 function Activity({ item }) {
+  return <article className="official-activity">
+    <header><h2>{item.title}</h2><p>{[item.startDate || '即日起', item.endDate || '长期有效'].join(' — ')}</p></header>
+    {item.markdown && <Markdown>{item.markdown}</Markdown>}
+    {item.kind !== 'general' && <CheckIn item={item} />}
+  </article>
+}
+
+function CheckIn({ item }) {
   const [activity, setActivity] = useState(item)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const { startDate, endDate, active, checkedToday, days, rewards } = activity
+  const { startDate, active, checkedToday, days, rewards } = activity
   async function checkIn() {
     setError('')
     setBusy(true)
@@ -20,9 +28,7 @@ function Activity({ item }) {
     finally { setBusy(false) }
   }
   const future = startDate && startDate > new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
-  return <article className="official-activity">
-    <header><h2>{activity.title}</h2><p>{[startDate || '即日起', endDate || '长期有效'].join(' — ')}</p></header>
-    {activity.markdown && <Markdown>{activity.markdown}</Markdown>}
+  return <>
     <div className="activity-action">
       <span aria-live="polite">累计签到 <strong>{days}</strong> 天</span>
       <button type="button" className="solid-button" disabled={busy || !active || checkedToday} onClick={checkIn}>
@@ -36,7 +42,7 @@ function Activity({ item }) {
     </li>)}</ul>
     <p className="muted-copy">北京时间每天可签到一次，进度绑定当前浏览器。更换浏览器或清除 Cookie 后将无法继续原进度。</p>
     {activity.code && <p>参与编号 <code>{activity.code}</code></p>}
-  </article>
+  </>
 }
 
 export default function ActivitiesPage() {

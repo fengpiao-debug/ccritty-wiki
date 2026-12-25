@@ -85,17 +85,17 @@ export function ContentManagementPage({ module }) {
   return <>
     <div className="cms-page-heading"><div><h1>{module.label}</h1><p>内容管理 / {module.label}</p></div>{canWrite && module.type !== 'profile' && <div className="cms-batch-actions">
       {module.type === 'song' && <button className="cms-button" onClick={() => setBatchUploading(true)}><UploadCloud size={17} />批量上传歌曲</button>}
-      <button className="cms-button primary" onClick={() => setEditing({ id: createId(module.type), type: module.type, title: '' })}><Plus size={17} />{isAlbum ? '新增图集 / 批量上传图片' : isEvent ? '新增活动' : '新增内容'}</button>
+      <button className="cms-button primary" onClick={() => setEditing({ id: createId(module.type), type: module.type, title: '' })}><Plus size={17} />{isAlbum ? '新增图集 / 批量上传图片' : isEvent ? '新增演出' : '新增内容'}</button>
     </div>}</div>
     {error && !deleting && <p className="cms-alert error" role="alert">{error}</p>}
     {notice && <p className="cms-alert success" role="status">{notice}</p>}
     <section className="cms-registry">
       <div className="cms-section-title"><h2>内容列表 <span>{items.length}</span></h2><span className={`cms-badge ${canWrite ? 'green' : 'neutral'}`}>{canWrite ? '可编辑' : '只读'}</span></div>
-      <div className="cms-toolbar"><label className="cms-search"><Search size={17} /><input aria-label="搜索内容" placeholder={isAlbum || module.type === 'video' ? "搜索标题、作者、时间、地点、关键词" : module.type === 'song' ? "搜索歌名、歌手、专辑、歌词" : isEvent ? "搜活动、城市、场地、日期或标签" : "搜索标题"} value={query} onChange={(e) => setQuery(e.target.value)} /></label>{(isAlbum || module.type === 'video') && <select aria-label={isAlbum ? "筛选图集分类" : "筛选视频分类"} value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">全部分类</option>{(isAlbum ? PHOTO_CATEGORIES : VIDEO_CATEGORIES).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>}<select aria-label="筛选内容状态" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="active">正常内容</option><option value="deleted">已删除</option><option value="all">全部状态</option></select><button className="cms-icon" title="刷新内容" aria-label="刷新内容" disabled={loading} onClick={reload}><RefreshCw size={17} /></button></div>
+      <div className="cms-toolbar"><label className="cms-search"><Search size={17} /><input aria-label="搜索内容" placeholder={isAlbum || module.type === 'video' ? "搜索标题、作者、时间、地点、关键词" : module.type === 'song' ? "搜索歌名、歌手、专辑、歌词" : isEvent ? "搜演出、城市、场地、日期或标签" : "搜索标题"} value={query} onChange={(e) => setQuery(e.target.value)} /></label>{(isAlbum || module.type === 'video') && <select aria-label={isAlbum ? "筛选图集分类" : "筛选视频分类"} value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">全部分类</option>{(isAlbum ? PHOTO_CATEGORIES : VIDEO_CATEGORIES).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>}<select aria-label="筛选内容状态" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="active">正常内容</option><option value="deleted">已删除</option><option value="all">全部状态</option></select><button className="cms-icon" title="刷新内容" aria-label="刷新内容" disabled={loading} onClick={reload}><RefreshCw size={17} /></button></div>
       {isEvent ? <div className="cms-shows">
         {sortButton}
         {loading || !visible.length
-          ? <p className="cms-table-empty">{loading ? '正在加载活动…' : items.length ? '暂无匹配的活动' : canWrite ? '暂无活动，点击「新增活动」录入演出信息。' : '暂无活动'}</p>
+          ? <p className="cms-table-empty">{loading ? '正在加载演出…' : items.length ? '暂无匹配的演出' : canWrite ? '暂无演出，点击「新增演出」录入演出信息。' : '暂无演出'}</p>
           : <div className="cms-show-grid">{visible.map((item) => {
             const { timestamp, dateLabel } = timelineDate(item.startsAt)
             return <EventCard key={item.id} event={item} dateLabel={dateLabel} timestamp={timestamp} query={query}>

@@ -12,10 +12,10 @@ export function EventsPage() {
   const { entries, total, loading, error, query, selectedTag } = timeline
   return (
     <>
-      <TimelineTools label="活动" placeholder="搜索演出、城市、场地、日期…" {...timeline} />
-      {loading && <p className="empty-copy" role="status">正在加载活动…</p>}
-      {!loading && (!error || entries.length > 0) && <p className="album-results timeline-results" role="status">共 {total} 场活动{query.trim() && ' · 搜索结果'}{selectedTag && ` · 标签：${selectedTag}`}</p>}
-      {!loading && !error && !entries.length && <p className="empty-copy">{selectedTag ? '没有找到匹配的活动，试试其他标签或清空搜索。' : query.trim() ? '没有找到匹配的活动，试试其他关键词。' : '暂无活动，新的行程将在这里记录。'}</p>}
+      <TimelineTools label="演出" placeholder="搜索演出、城市、场地、日期…" {...timeline} />
+      {loading && <p className="empty-copy" role="status">正在加载演出…</p>}
+      {!loading && (!error || entries.length > 0) && <p className="album-results timeline-results" role="status">共 {total} 场演出{query.trim() && ' · 搜索结果'}{selectedTag && ` · 标签：${selectedTag}`}</p>}
+      {!loading && !error && !entries.length && <p className="empty-copy">{selectedTag ? '没有找到匹配的演出，试试其他标签或清空搜索。' : query.trim() ? '没有找到匹配的演出，试试其他关键词。' : '暂无演出，新的行程将在这里记录。'}</p>}
       <div className="event-timeline">
         {entries.map(({ item: event, timestamp, dateLabel }) => (
           <EventCard key={event.id} event={event} timestamp={timestamp} dateLabel={dateLabel} query={query} detailPath={`/news/events/${encodeURIComponent(event.id)}`}>
@@ -28,7 +28,7 @@ export function EventsPage() {
           </EventCard>
         ))}
       </div>
-      <TimelinePagination label="活动" {...timeline} />
+      <TimelinePagination label="演出" {...timeline} />
     </>
   )
 }

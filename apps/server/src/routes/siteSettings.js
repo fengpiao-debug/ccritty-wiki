@@ -1,7 +1,10 @@
-// 公共信息读取，以及仅管理员可操作的网站设置接口。
+// 网站设置由管理员维护，文字编辑者可以单独更新关于页面。
 import { Router } from 'express'
 import { isSiteImageUrl, validateSiteSettings } from '@artist-wiki/content-types'
+import { can, permissionsForUser } from '@artist-wiki/permissions'
 import { requirePermission } from '../middleware/permissions.js'
+
+const aboutFields = new Set(['aboutTitle', 'aboutMarkdown', 'aboutWeiboUrl', 'aboutQrCodeUrl'])
 
 export function createSiteSettingsRouter({ read, save, audit }) {
   const router = Router()
@@ -24,13 +27,24 @@ export function createSiteSettingsRouter({ read, save, audit }) {
   }
   router.get('/site-settings', sendSettings)
   router.get('/admin/site-settings', requirePermission('user.manage'), sendSettings)
-  router.put('/admin/site-settings', requirePermission('user.manage'), async (request, response) => {
+  async function saveSettings(request, response) {
     const invalid = validateSiteSettings(request.body)
     if (invalid) return response.status(400).json({ message: invalid })
     const patch = Object.fromEntries(Object.entries(request.body).map(([key, value]) => [key, key === 'aboutMarkdown' ? value : value.trim()]))
     const settings = await save({ ...read(), ...patch })
     await audit({ actor: request.actor.username, action: 'settings.save', target: 'settings' })
     response.json({ settings })
+  }
+  router.put('/admin/site-settings', requirePermission('user.manage'), saveSettings)
+  router.put('/admin/about', requirePermission('text.write'), (request, response) => {
+    const fields = Object.keys(request.body ?? {})
+    if (fields.some((field) => !aboutFields.has(field))) {
+      return response.status(403).json({ message: '仅可修改关于页面的内容' })
+    }
+    if (fields.includes('aboutQrCodeUrl') && !can(permissionsForUser(request.actor), 'image.write')) {
+      return response.status(403).json({ message: '修改二维码需要图片编辑权限' })
+    }
+    return saveSettings(request, response)
   })
   return router
 }

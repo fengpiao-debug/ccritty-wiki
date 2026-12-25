@@ -1,15 +1,18 @@
-// 管理员维护网站品牌、浏览器图标、公共页脚和关于页面。
+// 管理员维护网站设置，文字编辑者可以单独维护关于页面。
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import { DEFAULT_SITE_SETTINGS, validateSiteSettings } from '@artist-wiki/content-types'
 import { contentApi } from '../../lib/api'
+import { useAuth } from '../auth/AuthContext'
 import { useSiteSettings } from '../public/useSiteSettings'
 import { SiteImageField } from './SiteImageField'
 import { Markdown } from '../public/Markdown'
 import { GuestbookWebhookSettings } from './GuestbookWebhookSettings'
 
 export function SiteSettingsPage({ aboutOnly = false }) {
+  const auth = useAuth()
+  const editor = aboutOnly && !auth.can('user.manage')
   const title = aboutOnly ? '关于本站' : '网站设置'
   const saveLabel = aboutOnly ? '保存关于页面' : '保存网站设置'
   const { updateSettings } = useSiteSettings()
@@ -26,12 +29,12 @@ export function SiteSettingsPage({ aboutOnly = false }) {
   const reload = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const result = await contentApi.getAdminSiteSettings()
+      const result = editor ? await contentApi.getSiteSettings() : await contentApi.getAdminSiteSettings()
       setSaved({ ...DEFAULT_SITE_SETTINGS, ...result.settings })
       setChanges({})
     } catch (err) { setError(err.message) }
     finally { setLoading(false) }
-  }, [])
+  }, [editor])
   useEffect(() => { reload() }, [reload])
   function patch(key, value) {
     setChanges((current) => ({ ...current, [key]: value }))
@@ -47,7 +50,7 @@ export function SiteSettingsPage({ aboutOnly = false }) {
     if (invalid) { setError(invalid); return }
     setSaving(true); setError(''); setNotice('')
     try {
-      const result = await contentApi.saveSiteSettings(payload)
+      const result = editor ? await contentApi.saveAboutSettings(payload) : await contentApi.saveSiteSettings(payload)
       setSaved({ ...DEFAULT_SITE_SETTINGS, ...result.settings })
       setChanges({})
       updateSettings(result.settings)
@@ -64,7 +67,7 @@ export function SiteSettingsPage({ aboutOnly = false }) {
     hint={hint} fallback={fallback} disabled={loading || saving || !draft} onChange={(value) => patch(key, value)}
     onBusyChange={(busy) => setUploads((current) => ({ ...current, [key]: busy }))} />
   return <>
-    <div className="cms-page-heading"><div><h1>{title}</h1><p>系统管理 / {aboutOnly ? '关于页面' : '网站品牌、页脚与关于'}</p></div></div>
+    <div className="cms-page-heading"><div><h1>{title}</h1><p>{editor ? '内容管理' : '系统管理'} / {aboutOnly ? '关于页面' : '网站品牌、页脚与关于'}</p></div></div>
     {loading && <p role="status">正在加载{title}…</p>}
     {error && <p className="cms-alert error" role="alert">{error}</p>}
     {!loading && !draft && <button type="button" className="cms-button" onClick={reload}>重新加载</button>}
@@ -125,7 +128,7 @@ export function SiteSettingsPage({ aboutOnly = false }) {
             {draft?.aboutMarkdown?.trim() && <details className="full cms-markdown-preview">
               <summary>预览关于内容</summary><Markdown>{draft.aboutMarkdown}</Markdown>
             </details>}
-            {image('aboutQrCodeUrl', '关于页面二维码', 'siteQrCode', `在关于正文下方显示。上传后点击“${saveLabel}”生效，清除后隐藏。`)}
+            {(!editor || auth.can('image.write')) && image('aboutQrCodeUrl', '关于页面二维码', editor ? 'image' : 'siteQrCode', `在关于正文下方显示。上传后点击“${saveLabel}”生效，清除后隐藏。`)}
           </div>
         </section>
         <div className="cms-settings-actions"><button className="cms-button primary" disabled={uploading}><Save size={16} />{saving ? '保存中…' : uploading ? '图片上传中…' : saveLabel}</button>
