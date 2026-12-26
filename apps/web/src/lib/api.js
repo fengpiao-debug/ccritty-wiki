@@ -32,6 +32,7 @@ async function resolveVideo(source) {
 
 export const contentApi = {
   getPublic: () => apiRequest('/content?view=summary', { cache: 'no-cache' }),
+  getLatest: (signal) => apiRequest('/content?view=latest', { cache: 'no-cache', signal }),
   getTimeline: (type, params, signal) => apiRequest(`/timeline/${type}?${new URLSearchParams(params)}`, { signal }),
   getSiteSettings: () => apiRequest('/site-settings'),
   getAdminSiteSettings: () => apiRequest('/admin/site-settings'),

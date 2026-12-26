@@ -1,22 +1,40 @@
 import { Router } from 'express'
-import { publicPhotoAlbum, timelineEntries } from '@artist-wiki/content-types'
+import { normalizeNewsKind, publicPhotoAlbum, timelineEntries } from '@artist-wiki/content-types'
 import { publicTimelinePage } from '../services/publicTimelineService.js'
 
 const textParam = (value) => typeof value === 'string' ? value.trim() : ''
 const visibleItems = (items) => (items || []).filter((item) => !item.deletedAt)
 
+function latestItems(items, field, include) {
+  return timelineEntries(visibleItems(items).filter((item) => item.title && include(item)), field)
+    .filter(({ timestamp }) => timestamp !== null)
+    .slice(0, 3)
+    .map(({ item }) => item)
+}
+
+function latestNotes({ news, events }) {
+  const releases = latestItems(news, 'publishedAt', (item) => normalizeNewsKind(item.newsKind) === '新歌发布')
+  const shows = latestItems(events, 'startsAt', (item) => item.status !== 'cancelled')
+  return {
+    news: releases.map(({ id, title, publishedAt, newsKind }) => ({ id, title, publishedAt, newsKind })),
+    events: shows.map(({ id, title, startsAt, status }) => ({ id, title, startsAt, status })),
+  }
+}
+
 export function createPublicContentRouter({ read }) {
   const router = Router()
 
   router.get('/content', (request, response) => {
-    const content = Object.fromEntries(Object.entries(read()).map(([key, value]) => [key, Array.isArray(value) ? visibleItems(value) : value]))
+    const source = read()
+    if (request.query.view === 'latest') return response.json(latestNotes(source))
+    const content = Object.fromEntries(Object.entries(source).map(([key, value]) => [key, Array.isArray(value) ? visibleItems(value) : value]))
     content.photos = (content.photos || []).map(publicPhotoAlbum)
     if (request.query.view === 'summary') {
-      // 首页只用近讯标题及活动日期、状态统计；正文由时间线接口按页返回。
-      content.news = timelineEntries(content.news || [], 'publishedAt').slice(0, 3).map(({ item }) => ({
-        id: item.id, title: item.title, publishedAt: item.publishedAt, newsKind: item.newsKind,
-      }))
-      content.events = (content.events || []).map(({ id, startsAt, status }) => ({ id, startsAt, status }))
+      // 近讯只需六条文字；未来活动统计仍需所有演出的日期及状态。
+      const latest = latestNotes(source)
+      const titles = new Map(latest.events.map(({ id, title }) => [id, title]))
+      content.news = latest.news
+      content.events = (content.events || []).map(({ id, startsAt, status }) => ({ id, startsAt, status, title: titles.get(id) }))
     }
     response.json(content)
   })

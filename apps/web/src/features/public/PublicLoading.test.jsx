@@ -9,9 +9,9 @@ let PublicLayout, HomePage, SiteSettingsProvider, useContent
 const content = {
   profile: { artistName: '真实歌手', biographyTitle: '简介', markdown: '真实简介正文' },
   news: [
-    { id: 'old', title: '最旧消息', publishedAt: '2015-01-03' },
+    { id: 'old', title: '最旧消息', publishedAt: '2015-01-03', newsKind: '新歌发布' },
     { id: 'unknown', title: '待定消息', publishedAt: 'invalid' },
-    { id: 'middle', title: '较新消息', publishedAt: '2025-01-01' },
+    { id: 'middle', title: '较新消息', publishedAt: '2025-01-01', newsKind: '新歌发布' },
     { id: 'new', title: '最新消息', publishedAt: '2026-10-01', newsKind: ' 新歌发布 ' },
   ],
 }
@@ -66,8 +66,8 @@ it.each(['content', 'settings'])('慢速 %s 请求期间不渲染演示资料，
   expect(document.title).toBe('真实标题')
   expect(screen.getByRole('link', { name: /近讯/ }).getAttribute('href')).toBe('/news')
   expect([...document.querySelectorAll('.latest-item strong')].map((node) => node.textContent)).toEqual(['最新消息', '较新消息', '最旧消息'])
-  expect(screen.getByText('新歌发布').closest('.latest-item').textContent).toContain('最新消息')
-  expect(document.querySelectorAll('.latest-kind')).toHaveLength(1)
+  expect(screen.getAllByText('新歌发布')).toHaveLength(3)
+  expect(screen.queryByRole('button', { name: '下一条近讯' })).toBeNull()
   expect(screen.getByTestId('player-songs').textContent).toBe('')
 })
 
