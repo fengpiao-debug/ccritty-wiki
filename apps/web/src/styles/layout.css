@@ -91,9 +91,6 @@
 .summary-stat:hover, .summary-stat:focus-visible { border-color: var(--red); background: rgba(255,255,255,.5); }
 .summary-stat svg { color: var(--red); }.summary-stat strong { font-size: 42px; }.summary-stat span { color: var(--muted); font: 11px ui-sans-serif, sans-serif; }
 .seal-small { width: 25px; height: 25px; font-size: 13px; }
-.latest-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
-.latest-controls { display: flex; gap: 4px; color: var(--red-deep); }
-.latest-controls .icon-button { border: 1px solid var(--line); }
 .latest-list { min-width: 0; overflow: clip; }
 .latest-track { position: relative; display: grid; grid-auto-rows: 1fr; }
 .latest-item:focus-visible { outline-offset: -2px; }
@@ -102,14 +99,11 @@
 .latest-track > :first-child, .latest-track > [inert] { grid-area: 1 / 1; }
 .latest-track > [inert] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .latest-track[data-direction="1"] > :last-child { visibility: visible; transform: translateY(-100%); }
-  .latest-track[data-direction="-1"] > :nth-child(4) { visibility: visible; transform: translateY(300%); }
-  .latest-track[data-direction="1"] { animation: latest-shift .45s ease-out; }
-  .latest-track[data-direction="-1"] { animation: latest-shift .45s ease-out; --latest-offset: -33.3333%; }
-  @keyframes latest-shift { from { transform: translateY(var(--latest-offset, 33.3333%)); } }
+  .latest-track[data-scrolling="true"] > :last-child { visibility: visible; transform: translateY(-100%); }
+  .latest-track[data-scrolling="true"] { animation: latest-shift .45s ease-out; }
+  @keyframes latest-shift { from { transform: translateY(33.3333%); } }
 }
 @media (max-width: 800px) {
-  .latest-band .latest-heading { flex-direction: row; justify-content: space-between; align-items: center; }
   .latest-band .latest-item { grid-template-columns: auto 1fr auto; gap: 6px 12px; padding: 14px 0; }
   .latest-band .latest-item time { grid-column: 1; }
   .latest-band .latest-item-content { display: contents; }
