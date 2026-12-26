@@ -1,16 +1,15 @@
 // 文件作用：apps/web/src/features/public/HomePage.jsx，负责公开 Wiki 内容展示。
-import { ArrowUpRight, CalendarDays, Music2 } from 'lucide-react'
+import { CalendarDays, Music2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useContent } from './useContent'
 import { Markdown } from './Markdown'
-import { timelineEntries } from '../../utils/timeline'
+import { LatestNotes } from './LatestNotes'
 import { isUpcomingEvent } from '../../utils/events'
-import { normalizeNewsKind, normalizePhotoAlbum } from '@artist-wiki/content-types'
+import { normalizePhotoAlbum } from '@artist-wiki/content-types'
 
 export function HomePage() {
   const { content, loading } = useContent()
   const profile = content.profile
-  const latestNews = timelineEntries(content.news, 'publishedAt').slice(0, 3)
   const now = Date.now()
   const upcomingEventCount = content.events.filter((event) => isUpcomingEvent(event, now)).length
 
@@ -45,22 +44,7 @@ export function HomePage() {
         <Link to="/gallery" className="summary-stat"><span className="seal-small">影</span><strong>{content.photos.reduce((count, album) => count + normalizePhotoAlbum(album).images.length, 0)}</strong><span>影像记录</span></Link>
       </section>
 
-      <section className="content-band latest-band">
-        <Link to="/news" className="section-label"><strong>近讯</strong><small>Latest Notes</small></Link>
-        <div className="latest-list">
-          {loading && <p className="empty-copy">正在展开档案...</p>}
-          {latestNews.map(({ item, dateLabel }) => (
-            <Link key={item.id} to="/news" className="latest-item">
-              <time>{dateLabel}</time>
-              <span className="latest-item-content">
-                <strong>{item.title}</strong>
-                {normalizeNewsKind(item.newsKind) && <span className="news-kind latest-kind">{normalizeNewsKind(item.newsKind)}</span>}
-              </span>
-              <ArrowUpRight size={17} />
-            </Link>
-          ))}
-        </div>
-      </section>
+      <LatestNotes content={content} loading={loading} />
     </div>
   )
 }
