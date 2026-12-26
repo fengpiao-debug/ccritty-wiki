@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronUp, Pause, Play } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { isPendingEvent, normalizeNewsKind, timelineEntries } from '@artist-wiki/content-types'
 import { contentApi } from '../../lib/api'
@@ -71,19 +71,17 @@ export function LatestNotes({ content, loading }) {
   const [focused, setFocused] = useState(false)
   const reading = hovered || focused
   const { entries, visible } = useLatestNotes(content, section, reading)
-  const [paused, setPaused] = useState(() => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
+  const [reducedMotion] = useState(() => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
   const [position, setPosition] = useState({ index: 0 })
   const order = JSON.stringify(entries.map(({ item }) => [item.kind, item.id, item.date]))
-  const { index, direction } = position.order === order ? position : { index: 0 }
+  const index = position.order === order ? position.index : 0
   const count = entries.length
-  const rotating = count > visibleRows
-  const move = (step) => setPosition({ order, index: (index + step + count) % count, direction: step })
 
   useEffect(() => {
-    if (!rotating || !visible || paused || reading) return
-    const timer = setTimeout(() => setPosition({ order, index: (index + 1) % count, direction: 1 }), 4000)
+    if (count <= visibleRows || !visible || reducedMotion || reading) return
+    const timer = setTimeout(() => setPosition({ order, index: (index + 1) % count }), 3000)
     return () => clearTimeout(timer)
-  }, [rotating, visible, paused, reading, order, index, count])
+  }, [visible, reducedMotion, reading, order, index, count])
 
   const rows = [...entries.slice(index), ...entries.slice(0, index)]
   return <section className="content-band latest-band" aria-label="近讯"
@@ -91,20 +89,11 @@ export function LatestNotes({ content, loading }) {
     onPointerLeave={() => setHovered(false)}
     onFocus={(event) => setFocused(event.target.matches(':focus-visible'))}
     onBlur={() => setFocused(false)}>
-    <div className="latest-heading">
-      <Link to="/news" className="section-label"><strong>近讯</strong><small>Latest Notes</small></Link>
-      {rotating && <div className="latest-controls">
-        <button type="button" className="icon-button" aria-label="上一条近讯" onClick={() => move(-1)}><ChevronUp size={17} /></button>
-        <button type="button" className="icon-button" aria-label={paused ? '继续轮播' : '暂停轮播'} onClick={() => setPaused(!paused)}>
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
-        <button type="button" className="icon-button" aria-label="下一条近讯" onClick={() => move(1)}><ChevronDown size={17} /></button>
-      </div>}
-    </div>
+    <Link to="/news" className="section-label"><strong>近讯</strong><small>Latest Notes</small></Link>
     <div className="latest-list">
       {!count && <p className="empty-copy">{loading ? '正在展开档案...' : '暂无近讯'}</p>}
-      <div key={index} className="latest-track" data-direction={direction}>
-        {rows.map((entry, i) => <Note key={`${entry.item.kind}-${entry.item.id}`} entry={entry} hidden={i >= visibleRows} />)}
+      <div key={index} className="latest-track" data-scrolling={position.order === order}>
+        {rows.map((entry, i) => <Note key={`${entry.item.kind}-${entry.item.id}`} entry={entry} hidden={!reducedMotion && i >= visibleRows} />)}
       </div>
     </div>
   </section>
